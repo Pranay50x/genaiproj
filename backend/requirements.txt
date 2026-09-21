@@ -1,0 +1,43 @@
+# ============================================================
+# Core Runtime Dependencies
+# ============================================================
+# NOTE: Python 3.14 requires pre-release pydantic/pydantic-core wheels.
+# Install with: pip install --pre -r requirements.txt
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.6
+pydantic>=2.14.0b2           # pre-release required for Python 3.14 wheels
+pydantic-settings>=2.7.0
+python-dotenv>=1.0.1
+
+# ============================================================
+# HTTP Client (for LLM API calls)
+# ============================================================
+httpx>=0.27.2
+
+# ============================================================
+# Phase 2+: uncomment as phases are implemented
+# ============================================================
+
+# --- Phase 3-4: RAG & Embeddings ---
+# chromadb>=0.5.5
+# sentence-transformers>=3.1.1
+# langchain>=0.3.0
+# langchain-community>=0.3.0
+
+# --- Phase 5: Mermaid Parsing ---
+# mermaid-parser-py  (install from GitHub if not on PyPI)
+
+# --- Phase 7: LangGraph + Groq ---
+# langgraph>=0.2.0
+# langchain-groq>=0.2.0
+# groq>=0.11.0
+
+# --- Phase 9: Gemini Judge ---
+# google-generativeai>=0.8.0
+# langchain-google-genai>=2.0.0
+
+# ============================================================
+# Development & Type Checking
+# ============================================================
+pyright>=1.1.383
+ruff>=0.6.9

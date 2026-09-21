@@ -1,0 +1,168 @@
+# CLAUDE.md — Multi-Agent Consensus & Argumentation Engine
+
+> **For AI assistants**: Read this file at the start of every session. It contains the full project context, tech stack, phase completion status, architecture, and coding conventions. Never assume — always reference this file first.
+
+---
+
+## Project Overview
+
+This is a **Multi-Agent Consensus & Argumentation Engine** for autonomous system-design analysis and remediation. It takes an architecture description (text or Mermaid.js diagram) as input and runs it through a structured debate between AI agents with opposing personas. A Judge agent synthesizes the debate into a final trade-off matrix.
+
+### Core Concept (from `project.md`)
+
+The system extends observability into **autonomous remediation**:
+
+1. **Multi-Modal Data Ingestion** — Ingests metrics, logs, and tracing data; builds a time-aligned system graph.
+2. **Dynamic Graph Construction** — Extracts "anomalous subgraphs" (node + 1–2 hop neighbors) to model cascading failures.
+3. **GraphRAG for Root Cause Analysis** — An LLM traces the failure path, distinguishing root causes from cascading victims.
+4. **Autonomous Remediation** — Injects WebAssembly (WASM) rules into the service mesh (Envoy/Istio) to create dynamic circuit breakers that isolate the fault automatically.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend API | FastAPI (Python 3.11+) |
+| Agent Orchestration | LangGraph |
+| LLM — Debaters | Groq API (Llama 3) |
+| LLM — Judge | Google Gemini API |
+| Vector DB | ChromaDB (HNSW index) |
+| Embeddings | sentence-transformers |
+| Diagram Parsing | mermaid-parser-py → AST → JSON |
+| Frontend | Next.js + Tailwind CSS |
+| Containerization | Docker + docker-compose |
+| Type Checking | Pyright (strict) |
+| Linting | ruff |
+| CI/CD | GitHub Actions |
+
+---
+
+## Directory Structure
+
+```
+genaiproj/
+├── CLAUDE.md                  # ← This file (AI context)
+├── README.md                  # Project overview & setup
+├── project.md                 # Architecture deep-dive (source of truth for design)
+├── phaseplan.md               # 12-phase development roadmap
+├── pyproject.toml             # Python project config (pyright + ruff)
+├── docker-compose.yml         # Orchestrates backend + ChromaDB
+├── .github/
+│   └── workflows/
+│       └── lint.yml           # CI/CD: ruff + pyright on every push/PR
+└── backend/
+    ├── main.py                # FastAPI app entrypoint
+    ├── requirements.txt       # Python dependencies
+    ├── Dockerfile             # Backend container image
+    ├── .env.example           # Environment variable template
+    ├── routers/               # FastAPI route handlers (one file per domain)
+    │   └── __init__.py
+    ├── core/                  # Business logic, LangGraph state machines, GraphRAG
+    │   └── __init__.py
+    └── models/                # Pydantic schemas and TypedDicts
+        └── __init__.py
+```
+
+---
+
+## Agent Personas (Phase 6 target)
+
+| Agent | Role | Bias |
+|---|---|---|
+| **Cost-Optimist** | Penalizes over-provisioning and idle compute | Minimize cost at all times |
+| **Security-Paranoid** | Enforces zero-trust, encryption, least-privilege | Treat every component as compromised |
+| **Scalability-Realist** | Focuses on HA, caching, throughput | System must survive 10x traffic spike |
+| **Judge (Gemini)** | Pareto-optimal synthesis | No bias — output a trade-off matrix only |
+
+---
+
+## Phase Completion Status
+
+| Phase | Name | Status |
+|---|---|---|
+| **1** | Project Scaffolding & Environment Setup | ✅ **COMPLETE** |
+| 2 | Schema Definition & Data Models | ⬜ Not started |
+| 3 | Knowledge Corpus Ingestion | ⬜ Not started |
+| 4 | Vector Database Deployment (RAG Setup) | ⬜ Not started |
+| 5 | Declarative Diagram Parsing (Mermaid.js) | ⬜ Not started |
+| 6 | Debater Persona Engineering | ⬜ Not started |
+| 7 | LangGraph State Machine Construction | ⬜ Not started |
+| 8 | Adversarial Edge Routing & Validation | ⬜ Not started |
+| 9 | The Judge Synthesis Node | ⬜ Not started |
+| 10 | API Endpoint Integration | ⬜ Not started |
+| 11 | Frontend Dashboard Scaffolding | ⬜ Not started |
+| 12 | Visualization & Polish | ⬜ Not started |
+
+---
+
+## Key Files to Know
+
+| File | Purpose |
+|---|---|
+| [`project.md`](./project.md) | Deep architectural explanation — the "why" behind design choices |
+| [`phaseplan.md`](./phaseplan.md) | Granular task definitions for all 12 phases |
+| [`backend/main.py`](./backend/main.py) | FastAPI entrypoint — add new routers here |
+| [`backend/models/`](./backend/models/) | All Pydantic schemas live here — never define schemas inline in routers |
+| [`backend/core/`](./backend/core/) | All LangGraph graphs, RAG pipelines, and agent logic |
+| [`backend/routers/`](./backend/routers/) | HTTP route handlers only — delegate logic to `core/` |
+
+---
+
+## Environment Variables
+
+Copy `backend/.env.example` to `backend/.env` and fill in:
+
+```
+GROQ_API_KEY=       # Llama 3 debater agents
+GEMINI_API_KEY=     # Judge synthesis node
+CHROMA_HOST=        # ChromaDB host (default: localhost)
+CHROMA_PORT=        # ChromaDB port (default: 8001)
+ENVIRONMENT=        # development | production
+```
+
+---
+
+## Local Development
+
+```bash
+# 1. Start all services
+docker compose up --build
+
+# 2. Backend only (no Docker)
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install --pre -r requirements.txt     # --pre required: Python 3.14 needs pydantic-core pre-release wheels
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+# 3. Type-check
+pyright backend/
+
+# 4. Lint
+ruff check backend/
+```
+
+**Health check:** `GET http://localhost:8000/health` → `{"status": "ok", "phase": 1}`
+
+---
+
+## Coding Conventions
+
+1. **Type hints everywhere** — Pyright strict mode is enforced in CI.
+2. **Pydantic for all I/O** — No raw `dict` in route handlers or agent outputs.
+3. **No logic in routers** — Routers call `core/` functions only.
+4. **One LangGraph graph per file** in `backend/core/graphs/`.
+5. **Environment secrets via `.env`** — Never hardcode API keys.
+6. **Ruff** for formatting + linting (replaces black + isort + flake8).
+
+---
+
+## Next Steps (Phase 2)
+
+When starting Phase 2, implement:
+- `backend/models/input_schemas.py` — Pydantic models for system design input (text + Mermaid)
+- `backend/models/graph_state.py` — `DebateState` TypedDict for LangGraph
+- `backend/models/agent_output.py` — Strict JSON schema for each agent's output
+
+Refer to `phaseplan.md` Phase 2 for the full task list.
