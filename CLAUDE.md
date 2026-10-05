@@ -155,6 +155,64 @@ ruff check backend/
 4. **One LangGraph graph per file** in `backend/core/graphs/`.
 5. **Environment secrets via `.env`** — Never hardcode API keys.
 6. **Ruff** for formatting + linting (replaces black + isort + flake8).
+7. **Always run `ruff check` AND `ruff format --check`** before pushing — CI enforces both.
+
+---
+
+## CI/CD Pipeline (`.github/workflows/lint.yml`)
+
+CI runs two jobs on every push/PR to `main` and `develop`:
+
+### 1. Ruff Lint (`ruff check` + `ruff format --check`)
+
+Runs against the global Python (no venv needed). Key rules to watch:
+
+| Rule | What it catches | How to avoid |
+|---|---|---|
+| **I001** | Import blocks not sorted by isort | Run `ruff check --fix` before committing |
+| **ANN** | Missing type annotations | Add return types to all functions |
+| **format** | Code style (line length, string concat, trailing whitespace) | Run `ruff format backend/` before committing |
+
+> **Tip:** Run `ruff check --fix backend/ && ruff format backend/` as a single pre-commit step to catch everything.
+
+### 2. Pyright Type Check (strict mode)
+
+**⚠️ Pyright requires a venv.** The `pyproject.toml` configures:
+
+```toml
+[tool.pyright]
+venvPath = "backend"
+venv = ".venv"
+```
+
+This tells Pyright to resolve imports from `backend/.venv`. The CI workflow creates this venv explicitly:
+
+```yaml
+- name: Create venv and install dependencies
+  run: |
+    cd backend
+    python -m venv .venv
+    source .venv/bin/activate
+    pip install --pre -r requirements.txt
+    pip install pyright
+
+- name: Run Pyright
+  run: |
+    cd backend
+    source .venv/bin/activate
+    pyright .
+```
+
+**If you skip the venv, Pyright will emit:** `venv .venv subdirectory not found` and may fail to resolve third-party imports.
+
+### Common Pyright Strict Mode Pitfalls
+
+| Issue | Cause | Fix |
+|---|---|---|
+| `list[Unknown]` on Pydantic fields | `default_factory=list` — Pyright can't infer element type through bare `list` | Use `default_factory=lambda: list[YourType]()` |
+| `dict[str, Unknown]` | Same issue with `default_factory=dict` | Use `default_factory=lambda: dict[str, YourType]()` |
+| `reportUnknownVariableType` | Variable type contains `Unknown` | Add explicit type annotations |
+| `reportMissingImports` | Third-party package not in venv | Ensure venv is activated and deps installed |
 
 ---
 
