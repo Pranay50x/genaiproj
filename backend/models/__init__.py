@@ -14,7 +14,7 @@ Conventions:
   - TypedDicts (for LangGraph state) go in graph_state.py only.
 """
 
-from models.agent_output import (
+from .agent_output import (
     AgentArgument,
     AgentRole,
     Confidence,
@@ -25,13 +25,13 @@ from models.agent_output import (
     Severity,
     TradeOffEntry,
 )
-from models.graph_state import (
+from .graph_state import (
     DebateMessage,
     DebateState,
     RetrievedContext,
     ValidationResult,
 )
-from models.input_schemas import (
+from .input_schemas import (
     AnalysisScope,
     ArchitectureGraph,
     GraphEdge,
