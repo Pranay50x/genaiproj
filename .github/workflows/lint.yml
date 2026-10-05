@@ -38,11 +38,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      - name: Create venv and install dependencies
         run: |
           cd backend
+          python -m venv .venv
+          source .venv/bin/activate
           pip install --pre -r requirements.txt
           pip install pyright
 
       - name: Run Pyright
-        run: pyright backend/
+        run: |
+          cd backend
+          source .venv/bin/activate
+          pyright .
+
