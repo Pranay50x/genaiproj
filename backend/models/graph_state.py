@@ -1,0 +1,186 @@
+"""
+models/graph_state.py
+
+LangGraph state definition for the debate state machine.
+
+LangGraph uses TypedDict (not Pydantic) for its internal state, because
+the graph runtime reads/writes keys by name and applies reducer functions.
+Pydantic models are used for *I/O validation* at the edges of the system;
+TypedDict is used for the *internal graph state* that flows between nodes.
+
+Key data structures:
+  - ``DebateMessage``    — a single turn in the debate transcript
+  - ``DebateState``      — the full LangGraph state accumulator
+"""
+
+from __future__ import annotations
+
+from typing import TypedDict
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+# ---------------------------------------------------------------------------
+# Debate Transcript Entry (Pydantic — for serialization / validation)
+# ---------------------------------------------------------------------------
+
+
+class DebateMessage(BaseModel):
+    """
+    A single message in the debate transcript.
+
+    Each debater agent and the validation node produce one of these per
+    round. The Judge consumes the full list when synthesizing.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    agent_id: str = Field(
+        ...,
+        description=(
+            "Identifier of the agent that produced this message "
+            "(e.g., 'cost_optimist', 'security_paranoid', 'judge')."
+        ),
+    )
+    round_number: int = Field(
+        ...,
+        ge=1,
+        description="1-indexed debate round in which this message was emitted.",
+    )
+    content: str = Field(
+        ...,
+        min_length=1,
+        description="The agent's argument, critique, or synthesis text.",
+    )
+    raw_json: dict[str, object] | None = Field(
+        default=None,
+        description=(
+            "The raw structured JSON output from the agent, before it was "
+            "flattened into ``content``. Retained for audit / debugging."
+        ),
+    )
+    is_valid: bool = Field(
+        default=True,
+        description="False if the validation node flagged this output as malformed.",
+    )
+    retry_count: int = Field(
+        default=0,
+        ge=0,
+        description="Number of retries triggered by the validation node.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Validation Metadata
+# ---------------------------------------------------------------------------
+
+
+class ValidationResult(BaseModel):
+    """Result produced by the internal validation node (Phase 8)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    agent_id: str = Field(
+        ...,
+        description="ID of the agent whose output was validated.",
+    )
+    is_valid: bool = Field(
+        ...,
+        description="Whether the output passed schema and logic checks.",
+    )
+    errors: list[str] = Field(
+        default_factory=list,
+        description="Human-readable error descriptions (empty when valid).",
+    )
+    retry_requested: bool = Field(
+        default=False,
+        description="True if the validation node is requesting a retry.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# RAG Context Snippet
+# ---------------------------------------------------------------------------
+
+
+class RetrievedContext(BaseModel):
+    """
+    A single RAG context snippet retrieved from ChromaDB.
+
+    Injected into agent prompts so their arguments are grounded in
+    real engineering documentation.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source_document: str = Field(
+        ...,
+        description="Name or path of the source document.",
+    )
+    chunk_text: str = Field(
+        ...,
+        description="The text chunk retrieved from the vector store.",
+    )
+    relevance_score: float = Field(
+        ...,
+        ge=0.0,
+        le=1.0,
+        description="Cosine-similarity score from ChromaDB (0–1).",
+    )
+
+
+# ---------------------------------------------------------------------------
+# LangGraph State (TypedDict)
+# ---------------------------------------------------------------------------
+
+
+class DebateState(TypedDict, total=False):
+    """
+    Full LangGraph state for the debate graph.
+
+    Keys follow the LangGraph convention: each graph node reads from and
+    writes to specific keys.  ``total=False`` marks all keys as optional
+    so the graph can be initialised incrementally.
+
+    Lifecycle:
+      1. ``input_description``  — set once at graph entry.
+      2. ``input_format``       — set once at graph entry.
+      3. ``architecture_graph`` — populated by the Mermaid parser (Phase 5)
+                                  or set directly from user input.
+      4. ``active_agents``      — derived from ``analysis_scope``.
+      5. ``rag_context``        — populated by RAG retrieval (Phase 4).
+      6. ``transcript``         — appended to by each agent node per round.
+      7. ``validations``        — appended to by the validation node.
+      8. ``current_round``      — incremented by the routing logic.
+      9. ``max_rounds``         — termination threshold.
+     10. ``is_complete``        — set by the Judge after synthesis.
+     11. ``final_matrix``       — the Judge's Pareto trade-off matrix output.
+     12. ``error``              — set if a fatal error aborts the run.
+    """
+
+    # ---- Inputs (set once) ----
+    input_description: str
+    input_format: str                       # "text" | "mermaid"
+    analysis_scope: str                     # AnalysisScope value
+    architecture_graph: dict[str, object]   # Serialized ArchitectureGraph
+
+    # ---- Agent roster ----
+    active_agents: list[str]
+
+    # ---- RAG context (Phase 4) ----
+    rag_context: list[dict[str, object]]    # Serialized RetrievedContext list
+
+    # ---- Debate transcript ----
+    transcript: list[dict[str, object]]     # Serialized DebateMessage list
+    validations: list[dict[str, object]]    # Serialized ValidationResult list
+
+    # ---- Loop control ----
+    current_round: int
+    max_rounds: int
+    is_complete: bool
+
+    # ---- Output ----
+    final_matrix: dict[str, object]         # The Judge's trade-off matrix
+
+    # ---- Error handling ----
+    error: str | None

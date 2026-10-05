@@ -82,7 +82,7 @@ genaiproj/
 | Phase | Name | Status |
 |---|---|---|
 | **1** | Project Scaffolding & Environment Setup | ✅ **COMPLETE** |
-| 2 | Schema Definition & Data Models | ⬜ Not started |
+| **2** | Schema Definition & Data Models | ✅ **COMPLETE** |
 | 3 | Knowledge Corpus Ingestion | ⬜ Not started |
 | 4 | Vector Database Deployment (RAG Setup) | ⬜ Not started |
 | 5 | Declarative Diagram Parsing (Mermaid.js) | ⬜ Not started |
@@ -158,11 +158,20 @@ ruff check backend/
 
 ---
 
-## Next Steps (Phase 2)
+## Phase 2 Deliverables (COMPLETE)
 
-When starting Phase 2, implement:
-- `backend/models/input_schemas.py` — Pydantic models for system design input (text + Mermaid)
-- `backend/models/graph_state.py` — `DebateState` TypedDict for LangGraph
-- `backend/models/agent_output.py` — Strict JSON schema for each agent's output
+The following files were created:
+- `backend/models/input_schemas.py` — `SystemDesignInput`, `ArchitectureGraph`, `GraphNode`, `GraphEdge`, enums
+- `backend/models/graph_state.py` — `DebateState` TypedDict, `DebateMessage`, `ValidationResult`, `RetrievedContext`
+- `backend/models/agent_output.py` — `DebaterOutput`, `JudgeOutput`, `AgentArgument`, `CritiquePoint`, `TradeOffEntry`, `Mitigation`, enums
 
-Refer to `phaseplan.md` Phase 2 for the full task list.
+---
+
+## Next Steps (Phase 3)
+
+When starting Phase 3, implement:
+- Corpus sourcing: download and clean AWS Well-Architected Framework docs
+- Data chunking scripts with recursive character splitting
+- Embedding pipeline using sentence-transformers
+
+Refer to `phaseplan.md` Phase 3 for the full task list.
