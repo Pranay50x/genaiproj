@@ -21,7 +21,6 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
@@ -82,10 +81,7 @@ class AgentArgument(BaseModel):
         ...,
         min_length=10,
         max_length=2000,
-        description=(
-            "Supporting evidence — may reference RAG context or industry "
-            "benchmarks."
-        ),
+        description=("Supporting evidence — may reference RAG context or industry benchmarks."),
     )
     confidence: Confidence = Field(
         ...,
@@ -146,19 +142,13 @@ class DebaterOutput(BaseModel):
         ...,
         min_length=10,
         max_length=3000,
-        description=(
-            "The agent's proposed architectural stance or modification "
-            "for this round."
-        ),
+        description=("The agent's proposed architectural stance or modification for this round."),
     )
     primary_tradeoff: str = Field(
         ...,
         min_length=10,
         max_length=1000,
-        description=(
-            "The single most important trade-off the agent wants the Judge "
-            "to consider."
-        ),
+        description=("The single most important trade-off the agent wants the Judge to consider."),
     )
     arguments: list[AgentArgument] = Field(
         ...,
@@ -166,17 +156,13 @@ class DebaterOutput(BaseModel):
         description="Decomposed arguments supporting the proposal.",
     )
     critique_of_opponents: list[CritiquePoint] = Field(
-        default_factory=list,
-        description=(
-            "Critiques of other agents' positions. Empty in round 1 "
-            "(no prior context)."
-        ),
+        default_factory=lambda: list[CritiquePoint](),
+        description=("Critiques of other agents' positions. Empty in round 1 (no prior context)."),
     )
     concessions: list[str] = Field(
         default_factory=list,
         description=(
-            "Points from opponents that this agent concedes are valid. "
-            "Encourages convergence."
+            "Points from opponents that this agent concedes are valid. Encourages convergence."
         ),
     )
 
@@ -288,21 +274,17 @@ class JudgeOutput(BaseModel):
         ),
     )
     mandatory_mitigations: list[Mitigation] = Field(
-        default_factory=list,
+        default_factory=lambda: list[Mitigation](),
         description="Actions required to offset known risks.",
     )
     consensus_points: list[str] = Field(
         default_factory=list,
-        description=(
-            "Points on which all debaters agreed. These require no "
-            "further analysis."
-        ),
+        description=("Points on which all debaters agreed. These require no further analysis."),
     )
     unresolved_tensions: list[str] = Field(
         default_factory=list,
         description=(
-            "Trade-offs where no Pareto-dominant solution exists. "
-            "Flagged for human review."
+            "Trade-offs where no Pareto-dominant solution exists. Flagged for human review."
         ),
     )
     debate_summary: str = Field(

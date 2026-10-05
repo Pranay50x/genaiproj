@@ -19,7 +19,6 @@ from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # ---------------------------------------------------------------------------
 # Debate Transcript Entry (Pydantic — for serialization / validation)
 # ---------------------------------------------------------------------------
@@ -160,19 +159,19 @@ class DebateState(TypedDict, total=False):
 
     # ---- Inputs (set once) ----
     input_description: str
-    input_format: str                       # "text" | "mermaid"
-    analysis_scope: str                     # AnalysisScope value
-    architecture_graph: dict[str, object]   # Serialized ArchitectureGraph
+    input_format: str  # "text" | "mermaid"
+    analysis_scope: str  # AnalysisScope value
+    architecture_graph: dict[str, object]  # Serialized ArchitectureGraph
 
     # ---- Agent roster ----
     active_agents: list[str]
 
     # ---- RAG context (Phase 4) ----
-    rag_context: list[dict[str, object]]    # Serialized RetrievedContext list
+    rag_context: list[dict[str, object]]  # Serialized RetrievedContext list
 
     # ---- Debate transcript ----
-    transcript: list[dict[str, object]]     # Serialized DebateMessage list
-    validations: list[dict[str, object]]    # Serialized ValidationResult list
+    transcript: list[dict[str, object]]  # Serialized DebateMessage list
+    validations: list[dict[str, object]]  # Serialized ValidationResult list
 
     # ---- Loop control ----
     current_round: int
@@ -180,7 +179,7 @@ class DebateState(TypedDict, total=False):
     is_complete: bool
 
     # ---- Output ----
-    final_matrix: dict[str, object]         # The Judge's trade-off matrix
+    final_matrix: dict[str, object]  # The Judge's trade-off matrix
 
     # ---- Error handling ----
     error: str | None

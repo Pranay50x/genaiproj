@@ -20,7 +20,6 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------
@@ -40,7 +39,7 @@ class AnalysisScope(StrEnum):
     Controls which dimensions the debater agents focus on.
     """
 
-    FULL = "full"              # All three agents participate
+    FULL = "full"  # All three agents participate
     COST_VS_SECURITY = "cost_vs_security"
     COST_VS_SCALABILITY = "cost_vs_scalability"
     SECURITY_VS_SCALABILITY = "security_vs_scalability"
@@ -120,11 +119,11 @@ class ArchitectureGraph(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     nodes: list[GraphNode] = Field(
-        default_factory=list,
+        default_factory=lambda: list[GraphNode](),
         description="All nodes in the architecture.",
     )
     edges: list[GraphEdge] = Field(
-        default_factory=list,
+        default_factory=lambda: list[GraphEdge](),
         description="All directed edges in the architecture.",
     )
 
@@ -197,8 +196,7 @@ class SystemDesignInput(BaseModel):
         min_length=10,
         max_length=10_000,
         description=(
-            "The architecture description — either free-form text or a "
-            "Mermaid.js diagram string."
+            "The architecture description — either free-form text or a Mermaid.js diagram string."
         ),
     )
 
@@ -213,8 +211,7 @@ class SystemDesignInput(BaseModel):
     analysis_scope: AnalysisScope = Field(
         default=AnalysisScope.FULL,
         description=(
-            "Which trade-off dimensions to analyze. 'full' engages all three "
-            "debater agents."
+            "Which trade-off dimensions to analyze. 'full' engages all three debater agents."
         ),
     )
 
@@ -239,9 +236,7 @@ class SystemDesignInput(BaseModel):
         If the user hasn't explicitly set `input_format` but the description
         looks like Mermaid syntax, switch to ``InputFormat.MERMAID``.
         """
-        if self.input_format == InputFormat.TEXT and _MERMAID_PATTERN.search(
-            self.description
-        ):
+        if self.input_format == InputFormat.TEXT and _MERMAID_PATTERN.search(self.description):
             object.__setattr__(self, "input_format", InputFormat.MERMAID)
         return self
 
