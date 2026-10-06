@@ -39,9 +39,7 @@ if TYPE_CHECKING:
 class EmbeddingConfig(BaseModel):
     """Configuration for the embedding pipeline."""
 
-    model_config = ConfigDict(
-        frozen=True, extra="forbid", protected_namespaces=()
-    )
+    model_config = ConfigDict(frozen=True, extra="forbid", protected_namespaces=())
 
     model_name: str = Field(
         default="all-MiniLM-L6-v2",
