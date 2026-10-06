@@ -16,8 +16,9 @@ backend to avoid requiring a running ChromaDB server.
 
 from __future__ import annotations
 
+from collections.abc import Generator
+
 import pytest
-from typing import Generator
 from fastapi.testclient import TestClient
 
 from core.ingestion.embedder import EmbeddingResult, SentenceTransformerEmbedder

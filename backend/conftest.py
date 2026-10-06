@@ -5,8 +5,8 @@ Pytest configuration and shared fixtures for the MACE backend test suite.
 from __future__ import annotations
 
 import sys
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 
 import pytest
 
@@ -27,7 +27,9 @@ def ephemeral_chroma_config() -> ChromaConfig:
 
 
 @pytest.fixture()
-def chroma_manager(ephemeral_chroma_config: ChromaConfig) -> Generator[ChromaClientManager, None, None]:
+def chroma_manager(
+    ephemeral_chroma_config: ChromaConfig,
+) -> Generator[ChromaClientManager, None, None]:
     """Create a ChromaClientManager with ephemeral backend for testing."""
 
     manager = ChromaClientManager(config=ephemeral_chroma_config)
