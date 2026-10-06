@@ -59,7 +59,13 @@ genaiproj/
     ├── routers/               # FastAPI route handlers (one file per domain)
     │   └── __init__.py
     ├── core/                  # Business logic, LangGraph state machines, GraphRAG
-    │   └── __init__.py
+    │   ├── __init__.py
+    │   └── ingestion/         # Phase 3: Knowledge corpus ingestion pipeline
+    │       ├── __init__.py
+    │       ├── corpus_sources.py  # AWS WAF + system design pattern corpus
+    │       ├── chunker.py         # Recursive character text splitter
+    │       ├── embedder.py        # sentence-transformers embedding pipeline
+    │       └── ingest.py          # Orchestrator (source → chunk → embed)
     └── models/                # Pydantic schemas and TypedDicts
         └── __init__.py
 ```
@@ -83,7 +89,7 @@ genaiproj/
 |---|---|---|
 | **1** | Project Scaffolding & Environment Setup | ✅ **COMPLETE** |
 | **2** | Schema Definition & Data Models | ✅ **COMPLETE** |
-| 3 | Knowledge Corpus Ingestion | ⬜ Not started |
+| **3** | Knowledge Corpus Ingestion | ✅ **COMPLETE** |
 | 4 | Vector Database Deployment (RAG Setup) | ⬜ Not started |
 | 5 | Declarative Diagram Parsing (Mermaid.js) | ⬜ Not started |
 | 6 | Debater Persona Engineering | ⬜ Not started |
@@ -105,6 +111,7 @@ genaiproj/
 | [`backend/main.py`](./backend/main.py) | FastAPI entrypoint — add new routers here |
 | [`backend/models/`](./backend/models/) | All Pydantic schemas live here — never define schemas inline in routers |
 | [`backend/core/`](./backend/core/) | All LangGraph graphs, RAG pipelines, and agent logic |
+| [`backend/core/ingestion/`](./backend/core/ingestion/) | Phase 3: corpus sourcing, chunking, and embedding pipeline |
 | [`backend/routers/`](./backend/routers/) | HTTP route handlers only — delegate logic to `core/` |
 
 ---
@@ -216,20 +223,22 @@ This tells Pyright to resolve imports from `backend/.venv`. The CI workflow crea
 
 ---
 
-## Phase 2 Deliverables (COMPLETE)
+## Phase 3 Deliverables (COMPLETE)
 
 The following files were created:
-- `backend/models/input_schemas.py` — `SystemDesignInput`, `ArchitectureGraph`, `GraphNode`, `GraphEdge`, enums
-- `backend/models/graph_state.py` — `DebateState` TypedDict, `DebateMessage`, `ValidationResult`, `RetrievedContext`
-- `backend/models/agent_output.py` — `DebaterOutput`, `JudgeOutput`, `AgentArgument`, `CritiquePoint`, `TradeOffEntry`, `Mitigation`, enums
+- `backend/core/ingestion/__init__.py` — Package init, exports all public APIs
+- `backend/core/ingestion/corpus_sources.py` — `CorpusSource`, `CorpusDocument`, 14 AWS WAF docs (all 6 pillars), 12 system design pattern docs
+- `backend/core/ingestion/chunker.py` — `RecursiveCharacterSplitter`, `TextChunk`, `ChunkMetadata` with paragraph→sentence→clause→word hierarchy
+- `backend/core/ingestion/embedder.py` — `SentenceTransformerEmbedder`, `EmbeddingConfig`, `EmbeddingResult` with lazy loading and hash-based fallback
+- `backend/core/ingestion/ingest.py` — `IngestionPipeline`, `IngestionResult` orchestrator (source→chunk→embed)
 
 ---
 
-## Next Steps (Phase 3)
+## Next Steps (Phase 4)
 
-When starting Phase 3, implement:
-- Corpus sourcing: download and clean AWS Well-Architected Framework docs
-- Data chunking scripts with recursive character splitting
-- Embedding pipeline using sentence-transformers
+When starting Phase 4, implement:
+- ChromaDB initialization with HNSW index
+- Data loading scripts to populate ChromaDB with Phase 3 embeddings
+- Retrieval endpoints (FastAPI) for top-K semantic search
 
-Refer to `phaseplan.md` Phase 3 for the full task list.
+Refer to `phaseplan.md` Phase 4 for the full task list.

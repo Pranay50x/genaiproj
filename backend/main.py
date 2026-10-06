@@ -15,7 +15,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan: startup and shutdown events."""
     # Startup
     print("🚀 MACE Backend starting up...")
-    print("📦 Phase 2: Schema definitions complete — awaiting Phase 3 corpus ingestion.")
+    print("📦 Phase 3: Corpus Ingestion complete — awaiting Phase 4 vector DB.")
     yield
     # Shutdown
     print("🛑 MACE Backend shutting down...")
@@ -70,9 +70,9 @@ async def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "mace-backend",
-        "version": "0.2.0",
-        "phase": 2,
-        "phase_name": "Schema Definition & Data Models",
+        "version": "0.3.0",
+        "phase": 3,
+        "phase_name": "Knowledge Corpus Ingestion",
     }
 
 
