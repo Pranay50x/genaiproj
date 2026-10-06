@@ -9,13 +9,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from routers.retrieval import router as retrieval_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan: startup and shutdown events."""
     # Startup
     print("🚀 MACE Backend starting up...")
-    print("📦 Phase 3: Corpus Ingestion complete — awaiting Phase 4 vector DB.")
+    print("📦 Phase 4: Vector Database Deployment (RAG Setup) active.")
     yield
     # Shutdown
     print("🛑 MACE Backend shutting down...")
@@ -47,6 +49,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 # Routers — import and include as phases are completed
 # ---------------------------------------------------------------------------
+app.include_router(retrieval_router)
 # from routers import debate, health  # (Phase 10)
 
 
@@ -70,9 +73,9 @@ async def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "mace-backend",
-        "version": "0.3.0",
-        "phase": 3,
-        "phase_name": "Knowledge Corpus Ingestion",
+        "version": "0.4.0",
+        "phase": 4,
+        "phase_name": "Vector Database Deployment (RAG Setup)",
     }
 
 

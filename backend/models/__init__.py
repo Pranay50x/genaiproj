@@ -7,6 +7,7 @@ Modules:
   - input_schemas.py   — Pydantic models for system design input (text + Mermaid.js)
   - graph_state.py     — DebateState TypedDict for LangGraph state machine
   - agent_output.py    — Strict JSON schema required from each debating agent
+  - retrieval.py       — Retrieval API request/response schemas (Phase 4)
 
 Conventions:
   - All I/O types MUST be defined here — never define schemas inline in routers.
@@ -39,6 +40,13 @@ from .input_schemas import (
     InputFormat,
     SystemDesignInput,
 )
+from .retrieval import (
+    CollectionStatusResponse,
+    IngestionTriggerResponse,
+    RetrievalRequest,
+    RetrievalResponse,
+    RetrievedSnippet,
+)
 
 __all__ = [
     # input_schemas
@@ -63,4 +71,10 @@ __all__ = [
     "Mitigation",
     "Severity",
     "TradeOffEntry",
+    # retrieval (Phase 4)
+    "CollectionStatusResponse",
+    "IngestionTriggerResponse",
+    "RetrievalRequest",
+    "RetrievalResponse",
+    "RetrievedSnippet",
 ]
