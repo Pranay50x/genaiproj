@@ -10,8 +10,12 @@ Active modules (by phase):
     - embedder.py                    — sentence-transformers embedding pipeline
     - ingest.py                      — Orchestrator (source → chunk → embed)
 
+  Phase 4 → vectordb/                — Vector database deployment (RAG setup)
+    - chroma_client.py               — ChromaDB client manager + HNSW config
+    - loader.py                      — Data loading (Phase 3 → ChromaDB)
+    - retriever.py                   — Semantic search / top-K retrieval
+
 Future modules (by phase):
-  Phase 4 → rag/retriever.py         — ChromaDB retrieval
   Phase 5 → parsing/mermaid_parser.py — Mermaid.js → JSON graph
   Phase 7 → graphs/debate_graph.py   — LangGraph state machine
   Phase 7 → agents/cost_optimist.py  — Cost-Optimist agent node
@@ -22,7 +26,7 @@ Future modules (by phase):
 Conventions:
   - All LangGraph graphs live in core/graphs/
   - All agent node functions live in core/agents/
-  - RAG utilities live in core/rag/
+  - Vector DB / RAG utilities live in core/vectordb/
   - Parsing utilities live in core/parsing/
   - Ingestion pipeline lives in core/ingestion/
 """
