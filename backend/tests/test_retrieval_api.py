@@ -16,30 +16,29 @@ backend to avoid requiring a running ChromaDB server.
 
 from __future__ import annotations
 
-from unittest.mock import patch
-
 import pytest
+from typing import Generator
 from fastapi.testclient import TestClient
 
-from core.vectordb.chroma_client import ChromaClientManager, ChromaConfig
+from core.ingestion.embedder import EmbeddingResult, SentenceTransformerEmbedder
+from core.vectordb.chroma_client import ChromaClientManager
 from core.vectordb.loader import VectorDBLoader
 from core.vectordb.retriever import VectorDBRetriever
-from core.ingestion.embedder import EmbeddingResult, SentenceTransformerEmbedder
 
 
 @pytest.fixture()
 def test_client(
     chroma_manager: ChromaClientManager,
     sample_embedding_results: list[EmbeddingResult],
-) -> TestClient:
+) -> Generator[TestClient, None, None]:
     """
     Create a FastAPI TestClient with an ephemeral ChromaDB backend.
 
     Patches the module-level singletons in the retrieval router to use
     the ephemeral manager instead of connecting to a real server.
     """
-    from main import app
     import routers.retrieval as retrieval_module
+    from main import app
 
     # Load sample data into the ephemeral ChromaDB
     loader = VectorDBLoader(chroma_manager=chroma_manager)
@@ -53,18 +52,18 @@ def test_client(
     )
 
     # Use module-level patching
-    original_manager = retrieval_module._chroma_manager
-    original_retriever = retrieval_module._retriever
+    original_manager = retrieval_module._chroma_manager  # pyright: ignore[reportPrivateUsage]
+    original_retriever = retrieval_module._retriever  # pyright: ignore[reportPrivateUsage]
 
-    retrieval_module._chroma_manager = chroma_manager
-    retrieval_module._retriever = retriever
+    retrieval_module._chroma_manager = chroma_manager  # pyright: ignore[reportPrivateUsage]
+    retrieval_module._retriever = retriever  # pyright: ignore[reportPrivateUsage]
 
     client = TestClient(app)
     yield client  # type: ignore[misc]
 
     # Restore original state
-    retrieval_module._chroma_manager = original_manager
-    retrieval_module._retriever = original_retriever
+    retrieval_module._chroma_manager = original_manager  # pyright: ignore[reportPrivateUsage]
+    retrieval_module._retriever = original_retriever  # pyright: ignore[reportPrivateUsage]
 
 
 class TestSearchEndpoint:

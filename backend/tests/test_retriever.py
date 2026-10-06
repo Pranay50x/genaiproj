@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic import ValidationError
 
 from core.vectordb.chroma_client import ChromaClientManager
 from core.vectordb.loader import VectorDBLoader
@@ -66,64 +67,52 @@ class TestRetrieverConfig:
 
     def test_top_k_min_bound(self) -> None:
         """top_k must be >= 1."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrieverConfig(top_k=0)
 
     def test_top_k_max_bound(self) -> None:
         """top_k must be <= 50."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrieverConfig(top_k=51)
 
     def test_config_is_frozen(self) -> None:
         """Config should be immutable."""
         config = RetrieverConfig()
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             config.top_k = 10  # type: ignore[misc]
 
 
 class TestVectorDBRetriever:
     """Tests for VectorDBRetriever with ephemeral ChromaDB."""
 
-    def test_basic_query(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_basic_query(self, loaded_retriever: VectorDBRetriever) -> None:
         """Should return results for a basic text query."""
         results = loaded_retriever.query("architecture pattern")
         assert isinstance(results, list)
         assert len(results) > 0
         assert all(isinstance(r, RetrievalResult) for r in results)
 
-    def test_empty_query_returns_empty(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_empty_query_returns_empty(self, loaded_retriever: VectorDBRetriever) -> None:
         """Empty query should return empty results."""
         results = loaded_retriever.query("")
         assert results == []
 
-    def test_whitespace_query_returns_empty(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_whitespace_query_returns_empty(self, loaded_retriever: VectorDBRetriever) -> None:
         """Whitespace-only query should return empty results."""
         results = loaded_retriever.query("   ")
         assert results == []
 
-    def test_top_k_controls_result_count(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_top_k_controls_result_count(self, loaded_retriever: VectorDBRetriever) -> None:
         """top_k should limit the number of results."""
         results = loaded_retriever.query("architecture", top_k=3)
         assert len(results) <= 3
 
-    def test_top_k_1(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_top_k_1(self, loaded_retriever: VectorDBRetriever) -> None:
         """top_k=1 should return exactly 1 result."""
         results = loaded_retriever.query("architecture", top_k=1)
         assert len(results) == 1
 
-    def test_result_has_required_fields(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_result_has_required_fields(self, loaded_retriever: VectorDBRetriever) -> None:
         """Each result should have all required fields populated."""
         results = loaded_retriever.query("architecture", top_k=1)
         assert len(results) > 0
@@ -135,17 +124,13 @@ class TestVectorDBRetriever:
         assert result.source_corpus != ""
         assert result.source_document_title != ""
 
-    def test_results_have_distances(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_results_have_distances(self, loaded_retriever: VectorDBRetriever) -> None:
         """Results should include distance scores."""
         results = loaded_retriever.query("architecture")
         for result in results:
             assert isinstance(result.distance, float)
 
-    def test_filter_by_corpus(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_filter_by_corpus(self, loaded_retriever: VectorDBRetriever) -> None:
         """Filtering by corpus should only return matching documents."""
         results = loaded_retriever.query(
             "architecture",
@@ -154,9 +139,7 @@ class TestVectorDBRetriever:
         for result in results:
             assert result.source_corpus == "aws_well_architected"
 
-    def test_filter_by_corpus_no_match(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_filter_by_corpus_no_match(self, loaded_retriever: VectorDBRetriever) -> None:
         """Filtering by non-existent corpus should return empty."""
         results = loaded_retriever.query(
             "architecture",
@@ -164,9 +147,7 @@ class TestVectorDBRetriever:
         )
         assert results == []
 
-    def test_query_empty_collection(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_query_empty_collection(self, chroma_manager: ChromaClientManager) -> None:
         """Querying an empty collection should return empty results."""
         from core.ingestion.embedder import SentenceTransformerEmbedder
 
@@ -177,9 +158,7 @@ class TestVectorDBRetriever:
         results = retriever.query("anything")
         assert results == []
 
-    def test_query_by_embedding(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_query_by_embedding(self, loaded_retriever: VectorDBRetriever) -> None:
         """Should support querying with a pre-computed embedding vector."""
         # Get an embedding from the embedder
         query_emb = loaded_retriever.embedder.embed_single("architecture")
@@ -187,27 +166,19 @@ class TestVectorDBRetriever:
         assert isinstance(results, list)
         assert len(results) <= 3
 
-    def test_manager_property(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_manager_property(self, loaded_retriever: VectorDBRetriever) -> None:
         """Manager property should return the ChromaClientManager."""
         assert loaded_retriever.manager is not None
 
-    def test_embedder_property(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_embedder_property(self, loaded_retriever: VectorDBRetriever) -> None:
         """Embedder property should return the SentenceTransformerEmbedder."""
         assert loaded_retriever.embedder is not None
 
-    def test_config_property(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_config_property(self, loaded_retriever: VectorDBRetriever) -> None:
         """Config property should return the RetrieverConfig."""
         assert isinstance(loaded_retriever.config, RetrieverConfig)
 
-    def test_tags_parsed_correctly(
-        self, loaded_retriever: VectorDBRetriever
-    ) -> None:
+    def test_tags_parsed_correctly(self, loaded_retriever: VectorDBRetriever) -> None:
         """Tags should be parsed from comma-separated strings back to lists."""
         results = loaded_retriever.query("architecture", top_k=1)
         if results:

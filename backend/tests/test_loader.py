@@ -18,13 +18,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic import ValidationError
 
 from core.vectordb.loader import (
     LoaderConfig,
     LoaderResult,
     VectorDBLoader,
-    _make_document_id,
-    _sanitize_id,
+    _make_document_id,  # pyright: ignore[reportPrivateUsage]
+    _sanitize_id,  # pyright: ignore[reportPrivateUsage]
 )
 
 if TYPE_CHECKING:
@@ -68,9 +69,7 @@ class TestSanitizeId:
 class TestMakeDocumentId:
     """Tests for the _make_document_id helper."""
 
-    def test_deterministic_ids(
-        self, sample_embedding_results: list[EmbeddingResult]
-    ) -> None:
+    def test_deterministic_ids(self, sample_embedding_results: list[EmbeddingResult]) -> None:
         """Same embedding should always produce the same ID."""
         emb = sample_embedding_results[0]
         id1 = _make_document_id(emb)
@@ -85,9 +84,7 @@ class TestMakeDocumentId:
         id2 = _make_document_id(sample_embedding_results[1])
         assert id1 != id2
 
-    def test_id_contains_corpus_info(
-        self, sample_embedding_results: list[EmbeddingResult]
-    ) -> None:
+    def test_id_contains_corpus_info(self, sample_embedding_results: list[EmbeddingResult]) -> None:
         """Document ID should contain corpus source info."""
         emb = sample_embedding_results[0]
         doc_id = _make_document_id(emb)
@@ -111,7 +108,7 @@ class TestLoaderConfig:
     def test_config_is_frozen(self) -> None:
         """Config should be immutable."""
         config = LoaderConfig()
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             config.batch_size = 200  # type: ignore[misc]
 
 

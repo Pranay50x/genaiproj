@@ -18,14 +18,13 @@ Design decisions:
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from core.ingestion.embedder import EmbeddingConfig, SentenceTransformerEmbedder
+from core.ingestion.embedder import SentenceTransformerEmbedder
 
 from .chroma_client import ChromaClientManager
-
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -312,10 +311,10 @@ class VectorDBRetriever:
         if where_filter is not None:
             query_kwargs["where"] = where_filter
 
-        raw_results: Any = collection.query(**query_kwargs)
+        raw_results: dict[str, Any] = cast(dict[str, Any], collection.query(**query_kwargs))
         return self._parse_results(raw_results)
 
-    def _parse_results(self, raw_results: Any) -> list[RetrievalResult]:
+    def _parse_results(self, raw_results: dict[str, Any]) -> list[RetrievalResult]:
         """
         Parse raw ChromaDB query results into RetrievalResult objects.
 
@@ -338,7 +337,8 @@ class VectorDBRetriever:
         ids = ids_list[0]
         documents = documents_list[0] if documents_list else [None] * len(ids)
         distances = distances_list[0] if distances_list else [0.0] * len(ids)
-        metadatas = metadatas_list[0] if metadatas_list else [{}] * len(ids)
+        empty_metadata: dict[str, Any] = {}
+        metadatas = metadatas_list[0] if metadatas_list else [empty_metadata] * len(ids)
 
         for i, doc_id in enumerate(ids):
             doc_text = documents[i] if documents[i] is not None else ""

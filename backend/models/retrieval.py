@@ -17,7 +17,6 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # ---------------------------------------------------------------------------
 # Request Schemas
 # ---------------------------------------------------------------------------
@@ -78,9 +77,7 @@ class RetrievedSnippet(BaseModel):
     )
     distance: float = Field(
         ...,
-        description=(
-            "Similarity distance score. Lower = more relevant for cosine distance."
-        ),
+        description=("Similarity distance score. Lower = more relevant for cosine distance."),
     )
     source_corpus: str = Field(
         ...,

@@ -26,8 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from core.ingestion.embedder import EmbeddingResult
 from core.ingestion.ingest import IngestionPipeline, IngestionResult
 
-from .chroma_client import ChromaClientManager, ChromaConfig
-
+from .chroma_client import ChromaClientManager
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -130,9 +129,7 @@ def _make_document_id(embedding: EmbeddingResult) -> str:
         A deterministic, sanitized document ID string.
     """
     raw = (
-        f"{embedding.source_corpus}_"
-        f"{embedding.source_document_title}_"
-        f"chunk_{embedding.chunk_index}"
+        f"{embedding.source_corpus}_{embedding.source_document_title}_chunk_{embedding.chunk_index}"
     )
     return _sanitize_id(raw)
 
@@ -220,13 +217,15 @@ class VectorDBLoader:
                 ids.append(doc_id)
                 documents.append(emb.text)
                 embedding_vectors.append(emb.embedding)
-                metadatas.append({
-                    "source_corpus": emb.source_corpus,
-                    "source_document_title": emb.source_document_title,
-                    "source_section": emb.source_section,
-                    "chunk_index": emb.chunk_index,
-                    "tags": ",".join(emb.tags),
-                })
+                metadatas.append(
+                    {
+                        "source_corpus": emb.source_corpus,
+                        "source_document_title": emb.source_document_title,
+                        "source_section": emb.source_section,
+                        "chunk_index": emb.chunk_index,
+                        "tags": ",".join(emb.tags),
+                    }
+                )
 
             collection.upsert(
                 ids=ids,

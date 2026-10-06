@@ -16,6 +16,7 @@ Tests cover:
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from core.vectordb.chroma_client import ChromaClientManager, ChromaConfig, CollectionInfo
 
@@ -59,53 +60,43 @@ class TestChromaConfig:
     def test_config_is_frozen(self) -> None:
         """Config should be immutable (frozen=True)."""
         config = ChromaConfig(ephemeral=True)
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             config.collection_name = "modified"  # type: ignore[misc]
 
     def test_config_forbids_extra_fields(self) -> None:
         """Config should reject unknown fields."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             ChromaConfig(ephemeral=True, unknown_field="value")  # type: ignore[call-arg]
 
 
 class TestChromaClientManager:
     """Tests for ChromaClientManager with ephemeral backend."""
 
-    def test_ephemeral_client_initialization(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_ephemeral_client_initialization(self, chroma_manager: ChromaClientManager) -> None:
         """Ephemeral client should initialize without errors."""
         client = chroma_manager.client
         assert client is not None
 
-    def test_get_or_create_collection(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_get_or_create_collection(self, chroma_manager: ChromaClientManager) -> None:
         """Should create a collection with HNSW parameters."""
         collection = chroma_manager.get_or_create_collection()
         assert collection is not None
         assert collection.name == chroma_manager.config.collection_name
 
-    def test_collection_is_idempotent(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_collection_is_idempotent(self, chroma_manager: ChromaClientManager) -> None:
         """Multiple get_or_create calls should return the same collection."""
         c1 = chroma_manager.get_or_create_collection()
         c2 = chroma_manager.get_or_create_collection()
         assert c1.name == c2.name
 
-    def test_collection_info_empty(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_collection_info_empty(self, chroma_manager: ChromaClientManager) -> None:
         """Collection info for a fresh collection should show 0 documents."""
         info = chroma_manager.collection_info()
         assert isinstance(info, CollectionInfo)
         assert info.name == chroma_manager.config.collection_name
         assert info.count == 0
 
-    def test_collection_info_after_insert(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_collection_info_after_insert(self, chroma_manager: ChromaClientManager) -> None:
         """Collection info should reflect inserted document count."""
         collection = chroma_manager.get_or_create_collection()
         collection.add(
@@ -116,9 +107,7 @@ class TestChromaClientManager:
         info = chroma_manager.collection_info()
         assert info.count == 2
 
-    def test_delete_collection(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_delete_collection(self, chroma_manager: ChromaClientManager) -> None:
         """Deleting a collection should clear the cached reference."""
         chroma_manager.get_or_create_collection()
         chroma_manager.delete_collection()
@@ -126,9 +115,7 @@ class TestChromaClientManager:
         info = chroma_manager.collection_info()
         assert info.count == 0
 
-    def test_reset_collection(
-        self, chroma_manager: ChromaClientManager
-    ) -> None:
+    def test_reset_collection(self, chroma_manager: ChromaClientManager) -> None:
         """Reset should delete and recreate the collection."""
         collection = chroma_manager.get_or_create_collection()
         collection.add(

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Generator
 
 import pytest
 
@@ -14,19 +15,20 @@ backend_dir = str(Path(__file__).parent)
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
+from core.ingestion.embedder import EmbeddingResult  # noqa: E402
+from core.vectordb.chroma_client import ChromaClientManager, ChromaConfig  # noqa: E402
+
 
 @pytest.fixture()
-def ephemeral_chroma_config() -> "ChromaConfig":
+def ephemeral_chroma_config() -> ChromaConfig:
     """Create a ChromaConfig pointing to an ephemeral (in-memory) ChromaDB."""
-    from core.vectordb.chroma_client import ChromaConfig
 
     return ChromaConfig(ephemeral=True)
 
 
 @pytest.fixture()
-def chroma_manager(ephemeral_chroma_config: "ChromaConfig") -> "ChromaClientManager":
+def chroma_manager(ephemeral_chroma_config: ChromaConfig) -> Generator[ChromaClientManager, None, None]:
     """Create a ChromaClientManager with ephemeral backend for testing."""
-    from core.vectordb.chroma_client import ChromaClientManager
 
     manager = ChromaClientManager(config=ephemeral_chroma_config)
     yield manager  # type: ignore[misc]
@@ -38,9 +40,8 @@ def chroma_manager(ephemeral_chroma_config: "ChromaConfig") -> "ChromaClientMana
 
 
 @pytest.fixture()
-def sample_embedding_results() -> "list[EmbeddingResult]":
+def sample_embedding_results() -> list[EmbeddingResult]:
     """Create sample EmbeddingResult objects for testing the loader."""
-    from core.ingestion.embedder import EmbeddingResult
 
     results: list[EmbeddingResult] = []
     for i in range(10):
@@ -55,7 +56,7 @@ def sample_embedding_results() -> "list[EmbeddingResult]":
 
         results.append(
             EmbeddingResult(
-                text=f"Sample document text for chunk {i}. This discusses architecture pattern {i}.",
+                text=f"Sample text for chunk {i}. This discusses architecture pattern {i}.",
                 embedding=embedding,
                 source_document_title=f"Test Document {i // 3}",
                 source_section=f"Section {i % 3}",

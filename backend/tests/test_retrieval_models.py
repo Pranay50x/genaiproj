@@ -15,6 +15,7 @@ Tests cover:
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from models.retrieval import (
     CollectionStatusResponse,
@@ -53,22 +54,22 @@ class TestRetrievalRequest:
 
     def test_empty_query_rejected(self) -> None:
         """Empty query should be rejected (min_length=1)."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrievalRequest(query="")
 
     def test_top_k_zero_rejected(self) -> None:
         """top_k=0 should be rejected (ge=1)."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrievalRequest(query="test", top_k=0)
 
     def test_top_k_over_max_rejected(self) -> None:
         """top_k > 50 should be rejected (le=50)."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrievalRequest(query="test", top_k=51)
 
     def test_extra_fields_rejected(self) -> None:
         """Unknown fields should be rejected."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrievalRequest(query="test", unknown="value")  # type: ignore[call-arg]
 
 
@@ -94,7 +95,7 @@ class TestRetrievedSnippet:
 
     def test_rank_zero_rejected(self) -> None:
         """rank must be >= 1."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrievedSnippet(
                 rank=0,
                 text="test",
@@ -107,7 +108,7 @@ class TestRetrievedSnippet:
 
     def test_negative_chunk_index_rejected(self) -> None:
         """chunk_index must be >= 0."""
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             RetrievedSnippet(
                 rank=1,
                 text="test",

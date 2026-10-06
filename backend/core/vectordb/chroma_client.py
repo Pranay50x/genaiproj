@@ -27,7 +27,6 @@ from chromadb.api import ClientAPI
 from chromadb.api.models.Collection import Collection
 from pydantic import BaseModel, ConfigDict, Field
 
-
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
@@ -174,10 +173,7 @@ class ChromaClientManager:
                 host=self._config.host,
                 port=self._config.port,
             )
-            print(
-                f"[OK] ChromaDB HTTP client connected: "
-                f"{self._config.host}:{self._config.port}"
-            )
+            print(f"[OK] ChromaDB HTTP client connected: {self._config.host}:{self._config.port}")
 
         return self._client
 
@@ -258,7 +254,7 @@ class ChromaClientManager:
             client.delete_collection(self._config.collection_name)
             print(f"[OK] Collection '{self._config.collection_name}' deleted.")
         except Exception:
-            print(f"[WARN] Collection '{self._config.collection_name}' not found; nothing to delete.")
+            print(f"[WARN] Collection '{self._config.collection_name}' not found.")
 
         self._collection = None
 

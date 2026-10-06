@@ -18,10 +18,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from core.ingestion import EmbeddingConfig, IngestionPipeline
+from core.ingestion import IngestionPipeline
 from core.vectordb import (
     ChromaClientManager,
-    ChromaConfig,
     LoaderConfig,
     VectorDBLoader,
     VectorDBRetriever,
