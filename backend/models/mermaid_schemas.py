@@ -20,7 +20,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from models.input_schemas import ArchitectureGraph
 
-
 # ---------------------------------------------------------------------------
 # Enums
 # ---------------------------------------------------------------------------

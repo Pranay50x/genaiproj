@@ -34,10 +34,12 @@ async def parse_mermaid(request: MermaidParseRequest) -> MermaidParseResponse:
     try:
         ast = parser.parse(request.mermaid_code)
     except MermaidParserError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         # Catch unexpected regex or logic errors gracefully
-        raise HTTPException(status_code=400, detail=f"Failed to parse Mermaid diagram: {str(e)}")
+        raise HTTPException(
+            status_code=400, detail=f"Failed to parse Mermaid diagram: {str(e)}"
+        ) from e
 
     graph = compiler.compile(ast)
 

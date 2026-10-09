@@ -9,8 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers.retrieval import router as retrieval_router
 from routers.parsing import router as parsing_router
+from routers.retrieval import router as retrieval_router
 
 
 @asynccontextmanager

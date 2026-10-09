@@ -41,13 +41,6 @@ from .input_schemas import (
     InputFormat,
     SystemDesignInput,
 )
-from .retrieval import (
-    CollectionStatusResponse,
-    IngestionTriggerResponse,
-    RetrievalRequest,
-    RetrievalResponse,
-    RetrievedSnippet,
-)
 from .mermaid_schemas import (
     MermaidAST,
     MermaidDirection,
@@ -58,6 +51,13 @@ from .mermaid_schemas import (
     MermaidParseRequest,
     MermaidParseResponse,
     MermaidSubgraph,
+)
+from .retrieval import (
+    CollectionStatusResponse,
+    IngestionTriggerResponse,
+    RetrievalRequest,
+    RetrievalResponse,
+    RetrievedSnippet,
 )
 
 __all__ = [
