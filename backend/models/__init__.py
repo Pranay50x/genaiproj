@@ -8,6 +8,7 @@ Modules:
   - graph_state.py     — DebateState TypedDict for LangGraph state machine
   - agent_output.py    — Strict JSON schema required from each debating agent
   - retrieval.py       — Retrieval API request/response schemas (Phase 4)
+  - mermaid_schemas.py — Mermaid Diagram Parsing Schemas (Phase 5)
 
 Conventions:
   - All I/O types MUST be defined here — never define schemas inline in routers.
@@ -47,6 +48,17 @@ from .retrieval import (
     RetrievalResponse,
     RetrievedSnippet,
 )
+from .mermaid_schemas import (
+    MermaidAST,
+    MermaidDirection,
+    MermaidEdge,
+    MermaidEdgeType,
+    MermaidNode,
+    MermaidNodeShape,
+    MermaidParseRequest,
+    MermaidParseResponse,
+    MermaidSubgraph,
+)
 
 __all__ = [
     # input_schemas
@@ -77,4 +89,14 @@ __all__ = [
     "RetrievalRequest",
     "RetrievalResponse",
     "RetrievedSnippet",
+    # mermaid_schemas (Phase 5)
+    "MermaidAST",
+    "MermaidDirection",
+    "MermaidEdge",
+    "MermaidEdgeType",
+    "MermaidNode",
+    "MermaidNodeShape",
+    "MermaidParseRequest",
+    "MermaidParseResponse",
+    "MermaidSubgraph",
 ]

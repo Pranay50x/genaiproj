@@ -15,8 +15,11 @@ Active modules (by phase):
     - loader.py                      — Data loading (Phase 3 → ChromaDB)
     - retriever.py                   — Semantic search / top-K retrieval
 
+  Phase 5 → parsing/                 — Declarative Diagram Parsing (Mermaid.js)
+    - mermaid_parser.py              — Pure-Python AST parser
+    - graph_compiler.py              — Compiles AST to ArchitectureGraph
+
 Future modules (by phase):
-  Phase 5 → parsing/mermaid_parser.py — Mermaid.js → JSON graph
   Phase 7 → graphs/debate_graph.py   — LangGraph state machine
   Phase 7 → agents/cost_optimist.py  — Cost-Optimist agent node
   Phase 7 → agents/security_paranoid.py

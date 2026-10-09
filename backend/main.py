@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.retrieval import router as retrieval_router
+from routers.parsing import router as parsing_router
 
 
 @asynccontextmanager
@@ -17,7 +18,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan: startup and shutdown events."""
     # Startup
     print("🚀 MACE Backend starting up...")
-    print("📦 Phase 4: Vector Database Deployment (RAG Setup) active.")
+    print("📦 Phase 5: Declarative Diagram Parsing (Mermaid.js) active.")
     yield
     # Shutdown
     print("🛑 MACE Backend shutting down...")
@@ -50,6 +51,7 @@ app.add_middleware(
 # Routers — import and include as phases are completed
 # ---------------------------------------------------------------------------
 app.include_router(retrieval_router)
+app.include_router(parsing_router)
 # from routers import debate, health  # (Phase 10)
 
 
@@ -73,9 +75,9 @@ async def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "mace-backend",
-        "version": "0.4.0",
-        "phase": 4,
-        "phase_name": "Vector Database Deployment (RAG Setup)",
+        "version": "0.5.0",
+        "phase": 5,
+        "phase_name": "Declarative Diagram Parsing (Mermaid.js)",
     }
 
 

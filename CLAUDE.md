@@ -90,8 +90,8 @@ genaiproj/
 | **1** | Project Scaffolding & Environment Setup | ✅ **COMPLETE** |
 | **2** | Schema Definition & Data Models | ✅ **COMPLETE** |
 | **3** | Knowledge Corpus Ingestion | ✅ **COMPLETE** |
-| 4 | Vector Database Deployment (RAG Setup) | ⬜ Not started |
-| 5 | Declarative Diagram Parsing (Mermaid.js) | ⬜ Not started |
+| **4** | Vector Database Deployment (RAG Setup) | ✅ **COMPLETE** |
+| **5** | Declarative Diagram Parsing (Mermaid.js) | ✅ **COMPLETE** |
 | 6 | Debater Persona Engineering | ⬜ Not started |
 | 7 | LangGraph State Machine Construction | ⬜ Not started |
 | 8 | Adversarial Edge Routing & Validation | ⬜ Not started |
@@ -234,11 +234,21 @@ The following files were created:
 
 ---
 
-## Next Steps (Phase 4)
+## Phase 5 Deliverables (COMPLETE)
 
-When starting Phase 4, implement:
-- ChromaDB initialization with HNSW index
-- Data loading scripts to populate ChromaDB with Phase 3 embeddings
-- Retrieval endpoints (FastAPI) for top-K semantic search
+The following files were created:
+- `backend/models/mermaid_schemas.py` — Pydantic models for AST and API objects.
+- `backend/core/parsing/mermaid_parser.py` — Pure-Python RegExp-based parser for Mermaid diagrams.
+- `backend/core/parsing/graph_compiler.py` — Compiler to turn MermaidAST into an ArchitectureGraph.
+- `backend/routers/parsing.py` — API endpoints for diagram parsing.
 
-Refer to `phaseplan.md` Phase 4 for the full task list.
+---
+
+## Next Steps (Phase 6)
+
+When starting Phase 6, implement:
+- Cost-Optimist Agent
+- Security-Paranoid Agent
+- Scalability-Realist Agent
+
+Refer to `phaseplan.md` Phase 6 for the full task list.
