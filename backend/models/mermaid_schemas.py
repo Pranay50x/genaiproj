@@ -183,8 +183,7 @@ class MermaidParseRequest(BaseModel):
         min_length=10,
         max_length=50_000,
         description=(
-            "Raw Mermaid.js diagram code to parse. "
-            "Supports graph/flowchart diagram types."
+            "Raw Mermaid.js diagram code to parse. Supports graph/flowchart diagram types."
         ),
     )
 
@@ -201,8 +200,7 @@ class MermaidParseResponse(BaseModel):
     graph: ArchitectureGraph = Field(
         ...,
         description=(
-            "Compiled architecture graph (nodes + edges) for "
-            "injection into the LangGraph state."
+            "Compiled architecture graph (nodes + edges) for injection into the LangGraph state."
         ),
     )
     node_count: int = Field(

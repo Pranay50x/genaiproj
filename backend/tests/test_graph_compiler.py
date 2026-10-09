@@ -35,9 +35,7 @@ def test_compile_infers_types(compiler: GraphCompiler) -> None:
             MermaidEdge(source="A", target="B", edge_type=MermaidEdgeType.ARROW),
             MermaidEdge(source="A", target="C", edge_type=MermaidEdgeType.ARROW),
         ],
-        subgraphs=[
-            MermaidSubgraph(id="sub1", title="Database Tier", node_ids=["D"])
-        ],
+        subgraphs=[MermaidSubgraph(id="sub1", title="Database Tier", node_ids=["D"])],
     )
 
     graph = compiler.compile(ast)

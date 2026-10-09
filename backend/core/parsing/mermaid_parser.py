@@ -33,9 +33,7 @@ class MermaidParser:
     Converts Mermaid source code into a structured MermaidAST.
     """
 
-    HEADER_REGEX = re.compile(
-        r"^\s*(graph|flowchart)\s+(TD|TB|BT|RL|LR)\s*$", re.IGNORECASE
-    )
+    HEADER_REGEX = re.compile(r"^\s*(graph|flowchart)\s+(TD|TB|BT|RL|LR)\s*$", re.IGNORECASE)
 
     # Matches edges like -->, ---, ==>, -.->, -->|label|, -- label -->
     EDGE_SPLIT_REGEX = re.compile(
@@ -110,9 +108,7 @@ class MermaidParser:
                 if sub_title.startswith('"') and sub_title.endswith('"'):
                     sub_title = sub_title[1:-1]
 
-                self.subgraphs[sub_id] = MermaidSubgraph(
-                    id=sub_id, title=sub_title, node_ids=[]
-                )
+                self.subgraphs[sub_id] = MermaidSubgraph(id=sub_id, title=sub_title, node_ids=[])
                 self._subgraph_stack.append(sub_id)
                 continue
 
@@ -196,9 +192,7 @@ class MermaidParser:
                 new_label = existing.label
                 new_shape = existing.shape
 
-            self.nodes[node.id] = MermaidNode(
-                id=node.id, label=new_label, shape=new_shape
-            )
+            self.nodes[node.id] = MermaidNode(id=node.id, label=new_label, shape=new_shape)
         else:
             self.nodes[node.id] = node
 
