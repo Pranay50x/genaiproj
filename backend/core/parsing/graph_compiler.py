@@ -54,9 +54,7 @@ class GraphCompiler:
 
         return ArchitectureGraph(nodes=nodes, edges=edges)
 
-    def _infer_node_type(
-        self, node: MermaidNode, subgraph_title: str | None
-    ) -> str | None:
+    def _infer_node_type(self, node: MermaidNode, subgraph_title: str | None) -> str | None:
         """Heuristics to guess node type from label, shape, or subgraph."""
         label_lower = node.label.lower()
 
@@ -64,8 +62,7 @@ class GraphCompiler:
         if node.shape.value == "cylinder":
             return "database"
         if any(
-            db in label_lower
-            for db in ["db", "database", "postgres", "mysql", "mongo", "redis"]
+            db in label_lower for db in ["db", "database", "postgres", "mysql", "mongo", "redis"]
         ):
             return "database"
 
