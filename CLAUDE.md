@@ -60,19 +60,40 @@ genaiproj/
     │   └── __init__.py
     ├── core/                  # Business logic, LangGraph state machines, GraphRAG
     │   ├── __init__.py
-    │   └── ingestion/         # Phase 3: Knowledge corpus ingestion pipeline
+    │   ├── ingestion/         # Phase 3: Knowledge corpus ingestion pipeline
+    │   │   ├── __init__.py
+    │   │   ├── corpus_sources.py  # AWS WAF + system design pattern corpus
+    │   │   ├── chunker.py         # Recursive character text splitter
+    │   │   ├── embedder.py        # sentence-transformers embedding pipeline
+    │   │   └── ingest.py          # Orchestrator (source → chunk → embed)
+    │   ├── vectordb/          # Phase 4: ChromaDB client, loader, retriever
+    │   │   ├── __init__.py
+    │   │   ├── chroma_client.py   # ChromaDB connection & collection manager
+    │   │   ├── loader.py          # Vector DB ingestion loader
+    │   │   └── retriever.py       # Top-K semantic retriever
+    │   ├── parsing/           # Phase 5: Declarative Diagram Parsing (Mermaid.js)
+    │   │   ├── __init__.py
+    │   │   ├── mermaid_parser.py  # Pure-Python Mermaid AST parser
+    │   │   └── graph_compiler.py  # Compiles AST to ArchitectureGraph
+    │   └── agents/            # Phase 6: Debater Persona Engineering
     │       ├── __init__.py
-    │       ├── corpus_sources.py  # AWS WAF + system design pattern corpus
-    │       ├── chunker.py         # Recursive character text splitter
-    │       ├── embedder.py        # sentence-transformers embedding pipeline
-    │       └── ingest.py          # Orchestrator (source → chunk → embed)
+    │       ├── base_persona.py    # PromptBuilder & registry
+    │       ├── cost_optimist.py   # Cost-Optimist persona config
+    │       ├── security_paranoid.py  # Security-Paranoid persona config
+    │       └── scalability_realist.py # Scalability-Realist persona config
     └── models/                # Pydantic schemas and TypedDicts
-        └── __init__.py
+        ├── __init__.py
+        ├── input_schemas.py   # Architecture input schemas
+        ├── graph_state.py     # DebateState TypedDict
+        ├── agent_output.py    # Agent & Judge output schemas
+        ├── retrieval.py       # Vector DB retrieval schemas
+        ├── mermaid_schemas.py # Mermaid AST schemas
+        └── persona_schemas.py # Debater persona configuration schemas
 ```
 
 ---
 
-## Agent Personas (Phase 6 target)
+## Agent Personas (Phase 6)
 
 | Agent | Role | Bias |
 |---|---|---|
@@ -92,7 +113,7 @@ genaiproj/
 | **3** | Knowledge Corpus Ingestion | ✅ **COMPLETE** |
 | **4** | Vector Database Deployment (RAG Setup) | ✅ **COMPLETE** |
 | **5** | Declarative Diagram Parsing (Mermaid.js) | ✅ **COMPLETE** |
-| 6 | Debater Persona Engineering | ⬜ Not started |
+| **6** | Debater Persona Engineering | ✅ **COMPLETE** |
 | 7 | LangGraph State Machine Construction | ⬜ Not started |
 | 8 | Adversarial Edge Routing & Validation | ⬜ Not started |
 | 9 | The Judge Synthesis Node | ⬜ Not started |
@@ -244,11 +265,28 @@ The following files were created:
 
 ---
 
-## Next Steps (Phase 6)
+## Phase 6 Deliverables (COMPLETE)
 
-When starting Phase 6, implement:
-- Cost-Optimist Agent
-- Security-Paranoid Agent
-- Scalability-Realist Agent
+The following files were created:
+- `backend/models/persona_schemas.py` — Pydantic schemas for `PersonaConfig`, `PersonaType`, `AnalysisDimension`, `ScoringWeight`, `PenaltyPattern`, `RewardPattern`, and `RAGQueryHint`.
+- `backend/core/agents/__init__.py` — Package exports for all debater agent configurations and prompt builder utilities.
+- `backend/core/agents/base_persona.py` — `PromptBuilder`, `get_all_persona_configs`, `get_persona_config_by_role`, and `build_agent_prompt` assembly functions.
+- `backend/core/agents/cost_optimist.py` — Cost-Optimist agent persona configuration, FinOps system prompt, scoring rubric, penalty/reward patterns, and RAG query hints.
+- `backend/core/agents/security_paranoid.py` — Security-Paranoid agent persona configuration, zero-trust system prompt, scoring rubric, penalty/reward patterns, and RAG query hints.
+- `backend/core/agents/scalability_realist.py` — Scalability-Realist agent persona configuration, 10x traffic resilience system prompt, scoring rubric, penalty/reward patterns, and RAG query hints.
+- `backend/tests/test_persona_schemas.py` — Unit tests for persona schemas (21 tests).
+- `backend/tests/test_cost_optimist.py` — Unit tests for Cost-Optimist persona configuration (26 tests).
+- `backend/tests/test_security_paranoid.py` — Unit tests for Security-Paranoid persona configuration (26 tests).
+- `backend/tests/test_scalability_realist.py` — Unit tests for Scalability-Realist persona configuration (28 tests).
+- `backend/tests/test_prompt_builder.py` — Unit tests for prompt construction and persona registry (29 tests).
 
-Refer to `phaseplan.md` Phase 6 for the full task list.
+---
+
+## Next Steps (Phase 7)
+
+When starting Phase 7, implement:
+- LangGraph node functions for each debating agent (`backend/core/graphs/`)
+- Groq API integration (Llama 3) for debater agent generation
+- Context injection connecting ChromaDB vector retriever to the debater prompt builder
+
+Refer to `phaseplan.md` Phase 7 for the full task list.
