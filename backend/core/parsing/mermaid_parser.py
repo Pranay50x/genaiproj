@@ -35,17 +35,16 @@ class MermaidParser:
 
     HEADER_REGEX = re.compile(r"^\s*(graph|flowchart)\s+(TD|TB|BT|RL|LR)\s*$", re.IGNORECASE)
 
-    # Matches edges like -->, ---, ==>, -.->, -->|label|, -- label -->
     EDGE_SPLIT_REGEX = re.compile(
         r"("
-        r"-->\s*\|[^|]+\||"
-        r"---\s*\|[^|]+\||"
-        r"==>\s*\|[^|]+\||"
+        r"-+>\s*\|[^|]+\||"
+        r"--+\s*\|[^|]+\||"
+        r"=+>\s*\|[^|]+\||"
         r"-\.->\s*\|[^|]+\||"
-        r"--\s+.+?\s+-->|"
-        r"==\s+.+?\s+==>|"
+        r"-+\s+.+?\s+-+>|"
+        r"=+\s+.+?\s+=+>|"
         r"-\.\s+.+?\s+\.->|"
-        r"-->|---|==>|-.->"
+        r"-+>|--+|==+>|===+|-\.->"
         r")"
     )
 
