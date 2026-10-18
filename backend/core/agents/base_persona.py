@@ -18,9 +18,10 @@ This module contains NO business logic — it is pure prompt assembly.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from models.agent_output import AgentRole
 from models.persona_schemas import PersonaConfig, PersonaType
-
 
 # ---------------------------------------------------------------------------
 # Persona Registry
@@ -123,8 +124,8 @@ class PromptBuilder:
     def build(
         self,
         architecture_description: str,
-        rag_context: list[dict[str, object]] | None = None,
-        debate_history: list[dict[str, object]] | None = None,
+        rag_context: Sequence[Mapping[str, object]] | None = None,
+        debate_history: Sequence[Mapping[str, object]] | None = None,
         round_number: int = 1,
         max_rounds: int = 3,
     ) -> str:
@@ -209,7 +210,7 @@ class PromptBuilder:
         ]
         return "\n".join(lines)
 
-    def _build_rag_section(self, rag_context: list[dict[str, object]]) -> str:
+    def _build_rag_section(self, rag_context: Sequence[Mapping[str, object]]) -> str:
         """Build the RAG context section."""
         lines: list[str] = [
             "# REFERENCE DOCUMENTATION (from knowledge base)",
@@ -228,7 +229,10 @@ class PromptBuilder:
 
         return "\n".join(lines)
 
-    def _build_debate_history_section(self, debate_history: list[dict[str, object]]) -> str:
+    def _build_debate_history_section(
+        self,
+        debate_history: Sequence[Mapping[str, object]],
+    ) -> str:
         """Build the debate history section for rounds 2+."""
         lines: list[str] = [
             "# DEBATE HISTORY (prior rounds)",
@@ -334,8 +338,8 @@ class PromptBuilder:
 def build_agent_prompt(
     agent_role: str,
     architecture_description: str,
-    rag_context: list[dict[str, object]] | None = None,
-    debate_history: list[dict[str, object]] | None = None,
+    rag_context: Sequence[Mapping[str, object]] | None = None,
+    debate_history: Sequence[Mapping[str, object]] | None = None,
     round_number: int = 1,
     max_rounds: int = 3,
 ) -> str:
