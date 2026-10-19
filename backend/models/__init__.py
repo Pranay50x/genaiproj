@@ -33,6 +33,9 @@ from .graph_state import (
     DebateState,
     RetrievedContext,
     ValidationResult,
+    merge_context_lists,
+    merge_transcripts,
+    merge_validations,
 )
 from .input_schemas import (
     AnalysisScope,
@@ -83,6 +86,9 @@ __all__ = [
     "DebateState",
     "RetrievedContext",
     "ValidationResult",
+    "merge_context_lists",
+    "merge_transcripts",
+    "merge_validations",
     # agent_output
     "AgentArgument",
     "AgentRole",

@@ -25,8 +25,16 @@ Active modules (by phase):
     - security_paranoid.py           — Security-Paranoid agent persona config
     - scalability_realist.py         — Scalability-Realist agent persona config
 
+  Phase 7 → graphs/                  — LangGraph State Machine & Context Injection
+    - debate_graph.py                — StateGraph builder, compilation, turn execution
+    - context_injection.py           — ChromaDB RAG context injector & node
+
+  Phase 7 → agents/                  — Groq API Integration & Debater Nodes
+    - groq_client.py                 — Groq API client with Llama 3 & JSON enforcement
+    - nodes.py                       — LangGraph node functions for debater personas
+
 Future modules (by phase):
-  Phase 7 → graphs/debate_graph.py   — LangGraph state machine (agent nodes)
+  Phase 8 → graphs/routing.py        — Adversarial edge routing, validation loop, cycle caps
   Phase 9 → agents/judge.py          — Gemini synthesis node
 
 Conventions:
