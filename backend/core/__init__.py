@@ -19,16 +19,27 @@ Active modules (by phase):
     - mermaid_parser.py              — Pure-Python AST parser
     - graph_compiler.py              — Compiles AST to ArchitectureGraph
 
+  Phase 6 → agents/                  — Debater Persona Engineering
+    - base_persona.py                — PromptBuilder + persona registry
+    - cost_optimist.py               — Cost-Optimist agent persona config
+    - security_paranoid.py           — Security-Paranoid agent persona config
+    - scalability_realist.py         — Scalability-Realist agent persona config
+
+  Phase 7 → graphs/                  — LangGraph State Machine & Context Injection
+    - debate_graph.py                — StateGraph builder, compilation, turn execution
+    - context_injection.py           — ChromaDB RAG context injector & node
+
+  Phase 7 → agents/                  — Groq API Integration & Debater Nodes
+    - groq_client.py                 — Groq API client with Llama 3 & JSON enforcement
+    - nodes.py                       — LangGraph node functions for debater personas
+
 Future modules (by phase):
-  Phase 7 → graphs/debate_graph.py   — LangGraph state machine
-  Phase 7 → agents/cost_optimist.py  — Cost-Optimist agent node
-  Phase 7 → agents/security_paranoid.py
-  Phase 7 → agents/scalability_realist.py
+  Phase 8 → graphs/routing.py        — Adversarial edge routing, validation loop, cycle caps
   Phase 9 → agents/judge.py          — Gemini synthesis node
 
 Conventions:
   - All LangGraph graphs live in core/graphs/
-  - All agent node functions live in core/agents/
+  - All agent persona configs and node functions live in core/agents/
   - Vector DB / RAG utilities live in core/vectordb/
   - Parsing utilities live in core/parsing/
   - Ingestion pipeline lives in core/ingestion/

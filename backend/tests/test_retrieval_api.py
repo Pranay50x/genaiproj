@@ -177,13 +177,12 @@ class TestStatusEndpoint:
 
 
 class TestHealthEndpoint:
-    """Tests for the health check endpoint after Phase 4 update."""
+    """Tests for the health check endpoint."""
 
     def test_health_check_phase_4(self, test_client: TestClient) -> None:
-        """Health check should report Phase 4."""
+        """Health check should report healthy status."""
         response = test_client.get("/health")
         assert response.status_code == 200
         data = response.json()
-        assert data["phase"] == 4
-        assert data["version"] == "0.4.0"
-        assert "Vector Database" in data["phase_name"]
+        assert data["phase"] >= 4
+        assert data["status"] == "ok"

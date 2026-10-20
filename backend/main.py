@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan: startup and shutdown events."""
     # Startup
     print("🚀 MACE Backend starting up...")
-    print("📦 Phase 5: Declarative Diagram Parsing (Mermaid.js) active.")
+    print("📦 Phase 7: LangGraph State Machine Construction active.")
     yield
     # Shutdown
     print("🛑 MACE Backend shutting down...")
@@ -75,9 +75,9 @@ async def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "mace-backend",
-        "version": "0.5.0",
-        "phase": 5,
-        "phase_name": "Declarative Diagram Parsing (Mermaid.js)",
+        "version": "0.7.0",
+        "phase": 7,
+        "phase_name": "LangGraph State Machine Construction",
     }
 
 

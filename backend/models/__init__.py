@@ -9,6 +9,7 @@ Modules:
   - agent_output.py    — Strict JSON schema required from each debating agent
   - retrieval.py       — Retrieval API request/response schemas (Phase 4)
   - mermaid_schemas.py — Mermaid Diagram Parsing Schemas (Phase 5)
+  - persona_schemas.py — Agent persona configuration schemas (Phase 6)
 
 Conventions:
   - All I/O types MUST be defined here — never define schemas inline in routers.
@@ -32,6 +33,9 @@ from .graph_state import (
     DebateState,
     RetrievedContext,
     ValidationResult,
+    merge_context_lists,
+    merge_transcripts,
+    merge_validations,
 )
 from .input_schemas import (
     AnalysisScope,
@@ -51,6 +55,15 @@ from .mermaid_schemas import (
     MermaidParseRequest,
     MermaidParseResponse,
     MermaidSubgraph,
+)
+from .persona_schemas import (
+    AnalysisDimension,
+    PenaltyPattern,
+    PersonaConfig,
+    PersonaType,
+    RAGQueryHint,
+    RewardPattern,
+    ScoringWeight,
 )
 from .retrieval import (
     CollectionStatusResponse,
@@ -73,6 +86,9 @@ __all__ = [
     "DebateState",
     "RetrievedContext",
     "ValidationResult",
+    "merge_context_lists",
+    "merge_transcripts",
+    "merge_validations",
     # agent_output
     "AgentArgument",
     "AgentRole",
@@ -99,4 +115,12 @@ __all__ = [
     "MermaidParseRequest",
     "MermaidParseResponse",
     "MermaidSubgraph",
+    # persona_schemas (Phase 6)
+    "AnalysisDimension",
+    "PenaltyPattern",
+    "PersonaConfig",
+    "PersonaType",
+    "RAGQueryHint",
+    "RewardPattern",
+    "ScoringWeight",
 ]

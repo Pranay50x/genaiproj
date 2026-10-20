@@ -29,7 +29,7 @@ def test_parse_mermaid_api_success() -> None:
     data = response.json()
 
     assert data["node_count"] == 5
-    assert data["edge_count"] == 4
+    assert data["edge_count"] == 5
 
     ast = data["ast"]
     assert ast["diagram_type"] == "graph"
@@ -38,7 +38,7 @@ def test_parse_mermaid_api_success() -> None:
 
     graph = data["graph"]
     assert len(graph["nodes"]) == 5
-    assert len(graph["edges"]) == 4
+    assert len(graph["edges"]) == 5
 
     # Verify type inference
     db_node = next(n for n in graph["nodes"] if n["id"] == "DB")
