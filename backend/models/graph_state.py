@@ -157,16 +157,42 @@ def merge_context_lists(
     return merged
 
 
+def _safe_int(val: object, default: int = 0) -> int:
+    """Safely convert an object to an integer."""
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str):
+        try:
+            return int(val)
+        except ValueError:
+            return default
+    return default
+
+
 def merge_transcripts(
     existing: list[dict[str, object]] | None,
     new_items: list[dict[str, object]] | None,
 ) -> list[dict[str, object]]:
-    """Merge transcript entries in chronological order."""
+    """Merge transcript entries in chronological order, replacing prior attempts on retry."""
     if not existing:
         return list(new_items or [])
     if not new_items:
         return list(existing)
-    return list(existing) + list(new_items)
+
+    result = list(existing)
+    index_map: dict[tuple[str, int], int] = {}
+    for i, item in enumerate(result):
+        key = (str(item.get("agent_id", "")), _safe_int(item.get("round_number")))
+        index_map[key] = i
+
+    for item in new_items:
+        key = (str(item.get("agent_id", "")), _safe_int(item.get("round_number")))
+        if key in index_map and _safe_int(item.get("retry_count")) > 0:
+            result[index_map[key]] = item
+        else:
+            index_map[key] = len(result)
+            result.append(item)
+    return result
 
 
 def merge_validations(

@@ -185,11 +185,19 @@ def generate_mock_debater_output(
     target_components = components or ["api-gateway", "app-service", "database-primary"]
 
     if role_str == AgentRole.COST_OPTIMIST.value:
-        proposed = (
-            f"Consolidate compute tier into serverless execution (AWS Lambda / Fargate) "
-            f"with provisioned concurrency only during peak hours. Replace dedicated clusters "
-            f"with Aurora Serverless v2 for {target_components[-1]} to reduce idle spend by ~45%."
-        )
+        if round_number >= 3:
+            proposed = (
+                f"Enforce strict budget governance and automated resource termination for "
+                f"idle instances of {target_components[-1]}. Migrate cold assets to Glacier "
+                f"Instant Retrieval to cut long-term retention expenditures by ~60%."
+            )
+        else:
+            proposed = (
+                f"Consolidate compute tier into serverless execution (AWS Lambda / Fargate) "
+                f"with provisioned concurrency only during peak hours. Replace dedicated "
+                f"clusters with Aurora Serverless v2 for {target_components[-1]} to reduce "
+                f"idle spend by ~45%."
+            )
         tradeoff = (
             "Accept cold-start latency spikes of 50-150ms in exchange for zero idle compute cost."
         )
@@ -231,11 +239,19 @@ def generate_mock_debater_output(
         )
 
     elif role_str == AgentRole.SECURITY_PARANOID.value:
-        proposed = (
-            f"Enforce strict Zero-Trust network segmentation around {target_components[-1]}. "
-            f"Mandate mutual TLS (mTLS) with SPIFFE/SPIRE identity attestation across all hops, "
-            f"and place API Gateway behind a WAF with rate-limiting and token inspection."
-        )
+        if round_number >= 3:
+            proposed = (
+                f"Mandate hardware-backed cryptographic attestation for operator access "
+                f"and continuous posture evaluation across {target_components[-1]}. "
+                f"Enforce immutable audit trails with automated admission gates."
+            )
+        else:
+            proposed = (
+                f"Enforce strict Zero-Trust network segmentation around {target_components[-1]}. "
+                f"Mandate mutual TLS (mTLS) with SPIFFE/SPIRE identity attestation across "
+                f"all hops, and place API Gateway behind a WAF with rate-limiting "
+                f"and token inspection."
+            )
         tradeoff = (
             "Sacrifice network throughput by ~8% and increase egress complexity "
             "to achieve zero-trust isolation."
@@ -289,12 +305,19 @@ def generate_mock_debater_output(
         )
 
     else:  # scalability_realist
-        proposed = (
-            f"Introduce a distributed Redis/Memcached caching layer in front of "
-            f"{target_components[-1]} with Cache-Aside pattern. Implement asynchronous "
-            f"event-driven decoupling via Kafka or SQS between {target_components[0]} "
-            f"and downstream processing."
-        )
+        if round_number >= 3:
+            proposed = (
+                f"Deploy multi-region active-active read replicas for {target_components[-1]} "
+                f"with adaptive backpressure rate limiting at {target_components[0]}, guaranteeing "
+                f"graceful degradation under unforeseen flash traffic."
+            )
+        else:
+            proposed = (
+                f"Introduce a distributed Redis/Memcached caching layer in front of "
+                f"{target_components[-1]} with Cache-Aside pattern. Implement asynchronous "
+                f"event-driven decoupling via Kafka or SQS between {target_components[0]} "
+                f"and downstream processing."
+            )
         tradeoff = (
             "Accept eventual consistency and cache invalidation complexity to absorb "
             "10x traffic surges."
