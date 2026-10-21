@@ -36,8 +36,13 @@ Active modules (by phase):
   Phase 8 → graphs/                  — Adversarial Edge Routing & Validation
     - routing.py                     — Conditional routing, validation loop, cycle caps
 
+  Phase 9 → agents/                  — The Judge Synthesis Node (Gemini & Pareto Optimality)
+    - gemini_client.py               — Google Gemini API client & deterministic mock synthesis
+    - judge_persona.py               — Pareto optimization prompting & transcript formatters
+    - judge_node.py                  — LangGraph Judge synthesis node (sync & async)
+
 Future modules (by phase):
-  Phase 9 → agents/judge.py          — Gemini synthesis node
+  Phase 10 → routers/                — FastAPI endpoint integration & SSE streaming
 
 Conventions:
   - All LangGraph graphs live in core/graphs/

@@ -19,6 +19,13 @@ from typing import Any
 
 from core.agents.base_persona import PromptBuilder, get_persona_config_by_role
 from core.agents.groq_client import GroqDebaterClient
+from core.agents.judge_node import (
+    create_async_judge_node,
+    create_judge_node,
+    format_judge_output_to_content,
+    judge_node,
+    judge_node_async,
+)
 from models.agent_output import AgentRole, DebaterOutput
 from models.graph_state import DebateMessage, DebateState
 
@@ -288,3 +295,25 @@ async def scalability_realist_node_async(
     """Scalability-Realist debater node function (asynchronous)."""
     node_fn = create_async_debater_node(AgentRole.SCALABILITY_REALIST, client)
     return await node_fn(state)
+
+
+# ---------------------------------------------------------------------------
+# Phase 9: Judge Synthesis Node Functions (__all__ exports)
+# ---------------------------------------------------------------------------
+
+__all__ = [
+    "cost_optimist_node",
+    "cost_optimist_node_async",
+    "create_async_debater_node",
+    "create_async_judge_node",
+    "create_debater_node",
+    "create_judge_node",
+    "format_debater_output_to_content",
+    "format_judge_output_to_content",
+    "judge_node",
+    "judge_node_async",
+    "scalability_realist_node",
+    "scalability_realist_node_async",
+    "security_paranoid_node",
+    "security_paranoid_node_async",
+]
