@@ -1,10 +1,10 @@
 """
 core/graphs/__init__.py
 
-Phase 7 & 8 — LangGraph State Machine, Routing & Validation
+Phase 7, 8 & 9 — LangGraph State Machine, Routing, Validation & Judge Synthesis
 
 Exports the LangGraph state machine components, context injection utilities,
-adversarial edge routing, output validation, and node functions.
+adversarial edge routing, output validation, and Judge Pareto synthesis.
 """
 
 from .context_injection import (
@@ -31,6 +31,7 @@ from .routing import (
     DEFAULT_MAX_RETRIES,
     DEFAULT_MAX_ROUNDS,
     NODE_INCREMENT_ROUND,
+    NODE_JUDGE,
     NODE_VALIDATION,
     ROUTE_CONTINUE,
     ROUTE_END,
@@ -38,9 +39,12 @@ from .routing import (
     RoutedDebateGraphBuilder,
     compute_word_overlap,
     create_routed_debate_graph,
+    create_synthesized_debate_graph,
     increment_round_node,
     run_routed_debate,
     run_routed_debate_async,
+    run_synthesized_debate,
+    run_synthesized_debate_async,
     should_continue_debate,
     validation_node,
 )
@@ -53,6 +57,7 @@ __all__ = [
     "NODE_CONTEXT_INJECTION",
     "NODE_COST_OPTIMIST",
     "NODE_INCREMENT_ROUND",
+    "NODE_JUDGE",
     "NODE_SCALABILITY_REALIST",
     "NODE_SECURITY_PARANOID",
     "NODE_VALIDATION",
@@ -68,6 +73,7 @@ __all__ = [
     "create_debate_graph",
     "create_initial_debate_state",
     "create_routed_debate_graph",
+    "create_synthesized_debate_graph",
     "extract_architecture_keywords",
     "increment_round_node",
     "rag_context_node",
@@ -75,6 +81,8 @@ __all__ = [
     "run_debate_graph_async",
     "run_routed_debate",
     "run_routed_debate_async",
+    "run_synthesized_debate",
+    "run_synthesized_debate_async",
     "should_continue_debate",
     "validation_node",
 ]

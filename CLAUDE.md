@@ -75,18 +75,22 @@ genaiproj/
     │   │   ├── __init__.py
     │   │   ├── mermaid_parser.py  # Pure-Python Mermaid AST parser
     │   │   └── graph_compiler.py  # Compiles AST to ArchitectureGraph
-    │   ├── agents/            # Phase 6 & 7: Debater Persona Engineering & Groq Nodes
+    │   ├── agents/            # Phase 6, 7 & 9: Debater Personas, Groq Nodes & Gemini Judge
     │   │   ├── __init__.py
     │   │   ├── base_persona.py    # PromptBuilder & registry
     │   │   ├── cost_optimist.py   # Cost-Optimist persona config
     │   │   ├── security_paranoid.py  # Security-Paranoid persona config
     │   │   ├── scalability_realist.py # Scalability-Realist persona config
     │   │   ├── groq_client.py     # Groq API client (Llama 3) & JSON mode
-    │   │   └── nodes.py           # Debater agent LangGraph node functions
-    │   └── graphs/            # Phase 7: LangGraph State Machine & Context Injection
+    │   │   ├── gemini_client.py   # Phase 9: Google Gemini API client & mock generator
+    │   │   ├── judge_persona.py   # Phase 9: Pareto optimization prompt builder
+    │   │   ├── judge_node.py      # Phase 9: Judge synthesis LangGraph node functions
+    │   │   └── nodes.py           # Debater & Judge LangGraph node functions
+    │   └── graphs/            # Phase 7, 8 & 9: LangGraph State Machine, Routing & Judge
     │       ├── __init__.py
     │       ├── context_injection.py # ChromaDB RAG context injector & node
-    │       └── debate_graph.py    # Multi-agent debate StateGraph builder & runners
+    │       ├── debate_graph.py    # Multi-agent debate StateGraph builder & runners
+    │       └── routing.py         # Phase 8 & 9: Conditional routing, validation & Judge wiring
     └── models/                # Pydantic schemas and TypedDicts
         ├── __init__.py
         ├── input_schemas.py   # Architecture input schemas
@@ -122,7 +126,7 @@ genaiproj/
 | **6** | Debater Persona Engineering | ✅ **COMPLETE** |
 | **7** | LangGraph State Machine Construction | ✅ **COMPLETE** |
 | **8** | Adversarial Edge Routing & Validation | ✅ **COMPLETE** |
-| 9 | The Judge Synthesis Node | ⬜ Not started |
+| **9** | The Judge Synthesis Node | ✅ **COMPLETE** |
 | 10 | API Endpoint Integration | ⬜ Not started |
 | 11 | Frontend Dashboard Scaffolding | ⬜ Not started |
 | 12 | Visualization & Polish | ⬜ Not started |
@@ -314,12 +318,27 @@ The following files were created:
 
 ---
 
-## Next Steps (Phase 9)
+## Phase 9 Deliverables (COMPLETE)
 
-When starting Phase 9, implement:
-- Judge API Setup: Integrate Google Gemini API to serve as the high-context synthesis node
-- Pareto Optimization Prompting: Instruct Judge to evaluate debate history strictly based on Pareto dominance
-- Matrix Output: Output finalized JSON Trade-Off Matrix mapping recommended architecture, sacrificed metrics, and mitigations
+The following files were created:
+- `backend/core/agents/judge_persona.py` — Judge persona definition enforcing strict Pareto dominance, MODA principles, zero conversational fluff, system prompts, prompt builder, and debate transcript / RAG context formatters.
+- `backend/core/agents/gemini_client.py` — Google Gemini API client (`GeminiJudgeClient`) with structured JSON schema enforcement, automatic mock fallback for offline/test environments (`generate_mock_judge_output`), and sync/async synthesis methods.
+- `backend/core/agents/judge_node.py` — LangGraph judge synthesis node (`judge_node`, `judge_node_async`, and factory constructors `create_judge_node`, `create_async_judge_node`), markdown table formatting, state mutation (`final_matrix`, `is_complete = True`), and transcript appending.
+- `backend/core/agents/nodes.py` — Re-exported Judge node functions alongside Debater nodes.
+- `backend/core/agents/__init__.py` — Package exports for all Judge persona, client, prompt builder, and node symbols.
+- `backend/core/graphs/routing.py` — Graph integration adding `NODE_JUDGE = "judge"`, `create_synthesized_debate_graph`, `run_synthesized_debate`, and `run_synthesized_debate_async`, wiring the validation termination edge directly into the Judge node before END.
+- `backend/core/graphs/__init__.py` — Package exports for synthesized graph constructors and runners.
+- `backend/tests/test_judge.py` — Comprehensive unit and integration test suite (26 tests) covering GeminiConfig, Pareto prompts, mock generator, GeminiJudgeClient, Judge nodes, and end-to-end multi-round synthesized debates (parallel & sequential, sync & async).
 
-Refer to `phaseplan.md` Phase 9 for the full task list.
+---
+
+## Next Steps (Phase 10)
+
+When starting Phase 10, implement:
+- Graph Execution Endpoints: Create the primary FastAPI POST route that receives user input, triggers the LangGraph state machine, and returns the final matrix
+- Streaming Endpoints: Set up asynchronous Server-Sent Events (SSE) so the backend can stream the debate progress (node by node) and Judge synthesis to the client in real-time
+- Error Handling: Implement global exception handlers for API timeouts, LLM rate limits, and parsing failures
+
+Refer to `phaseplan.md` Phase 10 for the full task list.
+
 

@@ -25,9 +25,14 @@ from typing import Any, cast
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
+from core.agents.gemini_client import GeminiJudgeClient
 from core.agents.groq_client import (
     GroqDebaterClient,
     generate_mock_debater_output,
+)
+from core.agents.judge_node import (
+    create_async_judge_node,
+    create_judge_node,
 )
 from core.agents.nodes import (
     create_async_debater_node,
@@ -48,11 +53,12 @@ from models.graph_state import DebateMessage, DebateState, ValidationResult
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Node Name Constants (Phase 8 additions)
+# Node Name Constants (Phase 8 & 9 additions)
 # ---------------------------------------------------------------------------
 
 NODE_VALIDATION = "validation"
 NODE_INCREMENT_ROUND = "increment_round"
+NODE_JUDGE = "judge"
 
 # ---------------------------------------------------------------------------
 # Routing Edge Labels
@@ -486,6 +492,8 @@ class RoutedDebateGraphBuilder:
         llm_client: GroqDebaterClient | None = None,
         injector: ContextInjector | None = None,
         validator: OutputValidator | None = None,
+        judge_client: GeminiJudgeClient | None = None,
+        include_judge: bool = False,
         is_async: bool = False,
     ) -> None:
         """Initialise the routed graph builder.
@@ -494,11 +502,15 @@ class RoutedDebateGraphBuilder:
             llm_client: Groq LLM client for debater text generation.
             injector: RAG context injector for ChromaDB retrieval.
             validator: Output validator instance.
+            judge_client: Gemini client for Judge synthesis.
+            include_judge: Whether to append the Judge synthesis node at termination.
             is_async: Whether to use async node handlers.
         """
         self._client = llm_client or GroqDebaterClient()
         self._injector = injector or ContextInjector()
         self._validator = validator or OutputValidator()
+        self._include_judge = include_judge or (judge_client is not None)
+        self._judge_client = judge_client or (GeminiJudgeClient() if self._include_judge else None)
         self._is_async = is_async
         self._builder: Any = StateGraph(DebateState)
 
@@ -510,8 +522,8 @@ class RoutedDebateGraphBuilder:
     def register_nodes(self) -> RoutedDebateGraphBuilder:
         """Register all graph nodes.
 
-        Registers context injection, debater agents, validation, and
-        round increment nodes.
+        Registers context injection, debater agents, validation,
+        round increment, and optional Judge synthesis nodes.
 
         Returns:
             Self for fluent chaining.
@@ -519,6 +531,7 @@ class RoutedDebateGraphBuilder:
         injector = self._injector
         client = self._client
         validator = self._validator
+        judge_client = self._judge_client
 
         # 1. RAG Context Injection
         def context_node(state: DebateState) -> dict[str, object]:
@@ -565,6 +578,19 @@ class RoutedDebateGraphBuilder:
         # 4. Round Increment Node
         self._builder.add_node(NODE_INCREMENT_ROUND, increment_round_node)
 
+        # 5. Judge Synthesis Node (Phase 9)
+        if self._include_judge:
+            if self._is_async:
+                self._builder.add_node(
+                    NODE_JUDGE,
+                    create_async_judge_node(judge_client),
+                )
+            else:
+                self._builder.add_node(
+                    NODE_JUDGE,
+                    create_judge_node(judge_client),
+                )
+
         return self
 
     def wire_routed_topology(self, mode: str = "parallel") -> RoutedDebateGraphBuilder:
@@ -593,14 +619,19 @@ class RoutedDebateGraphBuilder:
                 self._builder.add_edge(node_name, NODE_VALIDATION)
 
         # Conditional edge: validation → continue or end
+        end_target = NODE_JUDGE if self._include_judge else END
         self._builder.add_conditional_edges(
             NODE_VALIDATION,
             should_continue_debate,
             {
                 ROUTE_CONTINUE: NODE_INCREMENT_ROUND,
-                ROUTE_END: END,
+                ROUTE_END: end_target,
             },
         )
+
+        # If Judge is included, Judge transitions to END
+        if self._include_judge:
+            self._builder.add_edge(NODE_JUDGE, END)
 
         # Cycle-back: increment_round → context_injection
         self._builder.add_edge(NODE_INCREMENT_ROUND, NODE_CONTEXT_INJECTION)
@@ -626,6 +657,8 @@ def create_routed_debate_graph(
     llm_client: GroqDebaterClient | None = None,
     injector: ContextInjector | None = None,
     validator: OutputValidator | None = None,
+    judge_client: GeminiJudgeClient | None = None,
+    include_judge: bool = False,
     is_async: bool = False,
 ) -> object:
     """Factory to construct and compile the routed debate graph.
@@ -635,6 +668,8 @@ def create_routed_debate_graph(
         llm_client: Optional Groq LLM client.
         injector: Optional RAG context injector.
         validator: Optional output validator.
+        judge_client: Optional Gemini client for Judge synthesis.
+        include_judge: Whether to append Judge synthesis node.
         is_async: Whether to use async node handlers.
 
     Returns:
@@ -644,6 +679,8 @@ def create_routed_debate_graph(
         llm_client=llm_client,
         injector=injector,
         validator=validator,
+        judge_client=judge_client,
+        include_judge=include_judge,
         is_async=is_async,
     )
     builder.register_nodes()
@@ -657,12 +694,14 @@ def run_routed_debate(
     llm_client: GroqDebaterClient | None = None,
     injector: ContextInjector | None = None,
     validator: OutputValidator | None = None,
+    judge_client: GeminiJudgeClient | None = None,
+    include_judge: bool = False,
 ) -> DebateState:
     """Synchronously execute a full multi-round routed debate.
 
     The graph loops through context injection → debaters → validation
     until the cycle cap (``max_rounds``) is reached or the debate is
-    marked complete.
+    marked complete, optionally culminating in Judge synthesis.
 
     Args:
         initial_state: Initialised ``DebateState`` dict.
@@ -670,15 +709,19 @@ def run_routed_debate(
         llm_client: Optional Groq client (defaults to mock mode).
         injector: Optional context injector.
         validator: Optional output validator.
+        judge_client: Optional Gemini client for Judge synthesis.
+        include_judge: Whether to run the Judge synthesis node at termination.
 
     Returns:
-        Final ``DebateState`` after all rounds complete.
+        Final ``DebateState`` after all rounds and optional synthesis complete.
     """
     graph: Any = create_routed_debate_graph(
         mode=mode,
         llm_client=llm_client,
         injector=injector,
         validator=validator,
+        judge_client=judge_client,
+        include_judge=include_judge,
         is_async=False,
     )
     max_rounds = int(initial_state.get("max_rounds") or DEFAULT_MAX_ROUNDS)
@@ -693,6 +736,8 @@ async def run_routed_debate_async(
     llm_client: GroqDebaterClient | None = None,
     injector: ContextInjector | None = None,
     validator: OutputValidator | None = None,
+    judge_client: GeminiJudgeClient | None = None,
+    include_judge: bool = False,
 ) -> DebateState:
     """Asynchronously execute a full multi-round routed debate.
 
@@ -702,18 +747,82 @@ async def run_routed_debate_async(
         llm_client: Optional Groq client.
         injector: Optional context injector.
         validator: Optional output validator.
+        judge_client: Optional Gemini client for Judge synthesis.
+        include_judge: Whether to run the Judge synthesis node at termination.
 
     Returns:
-        Final ``DebateState`` after all rounds complete.
+        Final ``DebateState`` after all rounds and optional synthesis complete.
     """
     graph: Any = create_routed_debate_graph(
         mode=mode,
         llm_client=llm_client,
         injector=injector,
         validator=validator,
+        judge_client=judge_client,
+        include_judge=include_judge,
         is_async=True,
     )
     max_rounds = int(initial_state.get("max_rounds") or DEFAULT_MAX_ROUNDS)
     recursion_limit = max_rounds * 10 + 20
     raw_result: Any = await graph.ainvoke(initial_state, {"recursion_limit": recursion_limit})
     return cast(DebateState, raw_result)
+
+
+def create_synthesized_debate_graph(
+    mode: str = "parallel",
+    llm_client: GroqDebaterClient | None = None,
+    injector: ContextInjector | None = None,
+    validator: OutputValidator | None = None,
+    judge_client: GeminiJudgeClient | None = None,
+    is_async: bool = False,
+) -> object:
+    """Convenience factory to compile a debate graph concluding with Judge synthesis."""
+    return create_routed_debate_graph(
+        mode=mode,
+        llm_client=llm_client,
+        injector=injector,
+        validator=validator,
+        judge_client=judge_client,
+        include_judge=True,
+        is_async=is_async,
+    )
+
+
+def run_synthesized_debate(
+    initial_state: DebateState,
+    mode: str = "parallel",
+    llm_client: GroqDebaterClient | None = None,
+    injector: ContextInjector | None = None,
+    validator: OutputValidator | None = None,
+    judge_client: GeminiJudgeClient | None = None,
+) -> DebateState:
+    """Synchronously execute a full multi-round debate followed by Judge synthesis."""
+    return run_routed_debate(
+        initial_state=initial_state,
+        mode=mode,
+        llm_client=llm_client,
+        injector=injector,
+        validator=validator,
+        judge_client=judge_client,
+        include_judge=True,
+    )
+
+
+async def run_synthesized_debate_async(
+    initial_state: DebateState,
+    mode: str = "parallel",
+    llm_client: GroqDebaterClient | None = None,
+    injector: ContextInjector | None = None,
+    validator: OutputValidator | None = None,
+    judge_client: GeminiJudgeClient | None = None,
+) -> DebateState:
+    """Asynchronously execute a full multi-round debate followed by Judge synthesis."""
+    return await run_routed_debate_async(
+        initial_state=initial_state,
+        mode=mode,
+        llm_client=llm_client,
+        injector=injector,
+        validator=validator,
+        judge_client=judge_client,
+        include_judge=True,
+    )
