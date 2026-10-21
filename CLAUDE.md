@@ -227,7 +227,8 @@ This tells Pyright to resolve imports from `backend/.venv`. The CI workflow crea
     cd backend
     python -m venv .venv
     source .venv/bin/activate
-    pip install --pre -r requirements.txt
+    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+    pip install --no-cache-dir --pre -r requirements.txt
     pip install pyright
 
 - name: Run Pyright
