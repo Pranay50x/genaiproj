@@ -33,8 +33,10 @@ Active modules (by phase):
     - groq_client.py                 — Groq API client with Llama 3 & JSON enforcement
     - nodes.py                       — LangGraph node functions for debater personas
 
+  Phase 8 → graphs/                  — Adversarial Edge Routing & Validation
+    - routing.py                     — Conditional routing, validation loop, cycle caps
+
 Future modules (by phase):
-  Phase 8 → graphs/routing.py        — Adversarial edge routing, validation loop, cycle caps
   Phase 9 → agents/judge.py          — Gemini synthesis node
 
 Conventions:

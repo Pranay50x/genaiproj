@@ -121,7 +121,7 @@ genaiproj/
 | **5** | Declarative Diagram Parsing (Mermaid.js) | ✅ **COMPLETE** |
 | **6** | Debater Persona Engineering | ✅ **COMPLETE** |
 | **7** | LangGraph State Machine Construction | ✅ **COMPLETE** |
-| 8 | Adversarial Edge Routing & Validation | ⬜ Not started |
+| **8** | Adversarial Edge Routing & Validation | ✅ **COMPLETE** |
 | 9 | The Judge Synthesis Node | ⬜ Not started |
 | 10 | API Endpoint Integration | ⬜ Not started |
 | 11 | Frontend Dashboard Scaffolding | ⬜ Not started |
@@ -303,11 +303,22 @@ The following files were created:
 
 ---
 
-## Next Steps (Phase 8)
+## Phase 8 Deliverables (COMPLETE)
 
-When starting Phase 8, implement:
-- Conditional routing: LangGraph conditional edges managing turn-based or parallel execution
-- Internal critique loop: Validation node that intercepts agent output, checks JSON schema & circular logic, and triggers retry loops before broadcasting
-- Cycle caps: Termination condition enforcing maximum rounds (e.g. 3 rounds) to prevent hallucination drift
+The following files were created:
+- `backend/core/graphs/routing.py` — Adversarial edge routing and validation module containing `OutputValidator`, `validation_node`, `should_continue_debate`, `increment_round_node`, `RoutedDebateGraphBuilder`, `create_routed_debate_graph`, and sync/async multi-round runners (`run_routed_debate`, `run_routed_debate_async`).
+- `backend/core/graphs/__init__.py` — Updated package exports with all Phase 8 routing symbols and builders.
+- `backend/core/__init__.py` — Updated core documentation marking Phase 8 as active.
+- `backend/tests/test_routing.py` — Comprehensive unit and integration test suite covering schema validation, circular logic detection, validation node retries, conditional edges, cycle caps, and multi-round graph execution.
 
-Refer to `phaseplan.md` Phase 8 for the full task list.
+---
+
+## Next Steps (Phase 9)
+
+When starting Phase 9, implement:
+- Judge API Setup: Integrate Google Gemini API to serve as the high-context synthesis node
+- Pareto Optimization Prompting: Instruct Judge to evaluate debate history strictly based on Pareto dominance
+- Matrix Output: Output finalized JSON Trade-Off Matrix mapping recommended architecture, sacrificed metrics, and mitigations
+
+Refer to `phaseplan.md` Phase 9 for the full task list.
+
