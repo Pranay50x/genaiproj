@@ -28,6 +28,15 @@ from .agent_output import (
     Severity,
     TradeOffEntry,
 )
+from .debate_schemas import (
+    DebateErrorResponse,
+    DebateMode,
+    DebateRequest,
+    DebateResponse,
+    DebateStreamEvent,
+    DebateTranscriptEntry,
+    StreamEventType,
+)
 from .graph_state import (
     DebateMessage,
     DebateState,
@@ -123,4 +132,12 @@ __all__ = [
     "RAGQueryHint",
     "RewardPattern",
     "ScoringWeight",
+    # debate_schemas (Phase 10)
+    "DebateErrorResponse",
+    "DebateMode",
+    "DebateRequest",
+    "DebateResponse",
+    "DebateStreamEvent",
+    "DebateTranscriptEntry",
+    "StreamEventType",
 ]

@@ -57,7 +57,10 @@ genaiproj/
     ├── Dockerfile             # Backend container image
     ├── .env.example           # Environment variable template
     ├── routers/               # FastAPI route handlers (one file per domain)
-    │   └── __init__.py
+    │   ├── __init__.py
+    │   ├── debate.py          # Phase 10: Debate execution & SSE streaming endpoints
+    │   ├── parsing.py         # Phase 5: Mermaid diagram parsing endpoints
+    │   └── retrieval.py       # Phase 4: ChromaDB semantic search endpoints
     ├── core/                  # Business logic, LangGraph state machines, GraphRAG
     │   ├── __init__.py
     │   ├── ingestion/         # Phase 3: Knowledge corpus ingestion pipeline
@@ -98,7 +101,8 @@ genaiproj/
         ├── agent_output.py    # Agent & Judge output schemas
         ├── retrieval.py       # Vector DB retrieval schemas
         ├── mermaid_schemas.py # Mermaid AST schemas
-        └── persona_schemas.py # Debater persona configuration schemas
+        ├── persona_schemas.py # Debater persona configuration schemas
+        └── debate_schemas.py  # Phase 10: Debate API request/response schemas
 ```
 
 ---
@@ -127,7 +131,7 @@ genaiproj/
 | **7** | LangGraph State Machine Construction | ✅ **COMPLETE** |
 | **8** | Adversarial Edge Routing & Validation | ✅ **COMPLETE** |
 | **9** | The Judge Synthesis Node | ✅ **COMPLETE** |
-| 10 | API Endpoint Integration | ⬜ Not started |
+| **10** | API Endpoint Integration | ✅ **COMPLETE** |
 | 11 | Frontend Dashboard Scaffolding | ⬜ Not started |
 | 12 | Visualization & Polish | ⬜ Not started |
 
@@ -332,13 +336,27 @@ The following files were created:
 
 ---
 
-## Next Steps (Phase 10)
+## Phase 10 Deliverables (COMPLETE)
 
-When starting Phase 10, implement:
-- Graph Execution Endpoints: Create the primary FastAPI POST route that receives user input, triggers the LangGraph state machine, and returns the final matrix
-- Streaming Endpoints: Set up asynchronous Server-Sent Events (SSE) so the backend can stream the debate progress (node by node) and Judge synthesis to the client in real-time
-- Error Handling: Implement global exception handlers for API timeouts, LLM rate limits, and parsing failures
+The following files were created / updated:
+- `backend/models/debate_schemas.py` — Pydantic request/response schemas for the debate API: `DebateRequest`, `DebateResponse`, `DebateStreamEvent`, `DebateTranscriptEntry`, `DebateErrorResponse`, `DebateMode`, and `StreamEventType`.
+- `backend/routers/debate.py` — FastAPI router with full graph execution (`POST /debate/run`) with timeout protection (408), LLM rate-limit detection (429), and internal error handling (500), plus Server-Sent Events (`POST /debate/stream`) streaming debate progress node-by-node in real-time.
+- `backend/tests/test_debate_api.py` — Comprehensive unit and integration test suite (35 tests) covering request/response validation, error classification, SSE serialization, and endpoint behavior with mocked execution.
+- `backend/main.py` — Registered `debate_router` under `/debate`, updated API lifespan and health check metadata for Phase 10.
+- `backend/models/__init__.py` — Re-exported all Phase 10 debate schema symbols.
+- `backend/routers/__init__.py` — Documented `debate.py` as an active Phase 10 router.
+- `backend/core/__init__.py` — Updated core documentation marking Phase 10 as active.
 
-Refer to `phaseplan.md` Phase 10 for the full task list.
+---
+
+## Next Steps (Phase 11)
+
+When starting Phase 11, implement:
+- Frontend Dashboard Scaffolding: Set up Next.js with Tailwind CSS
+- Input Interface: Build UI components allowing users to paste plain text architectures or Mermaid.js declarative code
+- Real-Time Execution Tracker: Visual graph component that lights up or updates as the backend streams active LangGraph nodes
+
+Refer to `phaseplan.md` Phase 11 for the full task list.
+
 
 

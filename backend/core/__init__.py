@@ -41,8 +41,8 @@ Active modules (by phase):
     - judge_persona.py               — Pareto optimization prompting & transcript formatters
     - judge_node.py                  — LangGraph Judge synthesis node (sync & async)
 
-Future modules (by phase):
-  Phase 10 → routers/                — FastAPI endpoint integration & SSE streaming
+  Phase 10 → routers/               — FastAPI endpoint integration & SSE streaming
+    - debate.py                      — POST /debate/run, POST /debate/stream
 
 Conventions:
   - All LangGraph graphs live in core/graphs/
