@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from routers.debate import router as debate_router
 from routers.parsing import router as parsing_router
 from routers.retrieval import router as retrieval_router
 
@@ -18,7 +19,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan: startup and shutdown events."""
     # Startup
     print("🚀 MACE Backend starting up...")
-    print("📦 Phase 7: LangGraph State Machine Construction active.")
+    print("📦 Phase 10: API Endpoint Integration active.")
     yield
     # Shutdown
     print("🛑 MACE Backend shutting down...")
@@ -52,7 +53,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 app.include_router(retrieval_router)
 app.include_router(parsing_router)
-# from routers import debate, health  # (Phase 10)
+app.include_router(debate_router)
 
 
 # ---------------------------------------------------------------------------
@@ -75,9 +76,9 @@ async def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "mace-backend",
-        "version": "0.7.0",
-        "phase": 7,
-        "phase_name": "LangGraph State Machine Construction",
+        "version": "0.10.0",
+        "phase": 10,
+        "phase_name": "API Endpoint Integration",
     }
 
 
