@@ -28,12 +28,12 @@ langchain-community>=0.3.0
 # mermaid-parser-py  (install from GitHub if not on PyPI)
 
 # --- Phase 7: LangGraph + Groq ---
-# langgraph>=0.2.0
-# langchain-groq>=0.2.0
-# groq>=0.11.0
+langgraph>=0.2.0
+langchain-groq>=0.2.0
+groq>=0.11.0
 
 # --- Phase 9: Gemini Judge ---
-# google-generativeai>=0.8.0
+google-generativeai>=0.8.0
 # langchain-google-genai>=2.0.0
 
 # ============================================================

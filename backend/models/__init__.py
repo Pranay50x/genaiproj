@@ -28,11 +28,23 @@ from .agent_output import (
     Severity,
     TradeOffEntry,
 )
+from .debate_schemas import (
+    DebateErrorResponse,
+    DebateMode,
+    DebateRequest,
+    DebateResponse,
+    DebateStreamEvent,
+    DebateTranscriptEntry,
+    StreamEventType,
+)
 from .graph_state import (
     DebateMessage,
     DebateState,
     RetrievedContext,
     ValidationResult,
+    merge_context_lists,
+    merge_transcripts,
+    merge_validations,
 )
 from .input_schemas import (
     AnalysisScope,
@@ -83,6 +95,9 @@ __all__ = [
     "DebateState",
     "RetrievedContext",
     "ValidationResult",
+    "merge_context_lists",
+    "merge_transcripts",
+    "merge_validations",
     # agent_output
     "AgentArgument",
     "AgentRole",
@@ -117,4 +132,12 @@ __all__ = [
     "RAGQueryHint",
     "RewardPattern",
     "ScoringWeight",
+    # debate_schemas (Phase 10)
+    "DebateErrorResponse",
+    "DebateMode",
+    "DebateRequest",
+    "DebateResponse",
+    "DebateStreamEvent",
+    "DebateTranscriptEntry",
+    "StreamEventType",
 ]

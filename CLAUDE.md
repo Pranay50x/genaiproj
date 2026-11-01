@@ -57,7 +57,10 @@ genaiproj/
     ├── Dockerfile             # Backend container image
     ├── .env.example           # Environment variable template
     ├── routers/               # FastAPI route handlers (one file per domain)
-    │   └── __init__.py
+    │   ├── __init__.py
+    │   ├── debate.py          # Phase 10: Debate execution & SSE streaming endpoints
+    │   ├── parsing.py         # Phase 5: Mermaid diagram parsing endpoints
+    │   └── retrieval.py       # Phase 4: ChromaDB semantic search endpoints
     ├── core/                  # Business logic, LangGraph state machines, GraphRAG
     │   ├── __init__.py
     │   ├── ingestion/         # Phase 3: Knowledge corpus ingestion pipeline
@@ -75,12 +78,22 @@ genaiproj/
     │   │   ├── __init__.py
     │   │   ├── mermaid_parser.py  # Pure-Python Mermaid AST parser
     │   │   └── graph_compiler.py  # Compiles AST to ArchitectureGraph
-    │   └── agents/            # Phase 6: Debater Persona Engineering
+    │   ├── agents/            # Phase 6, 7 & 9: Debater Personas, Groq Nodes & Gemini Judge
+    │   │   ├── __init__.py
+    │   │   ├── base_persona.py    # PromptBuilder & registry
+    │   │   ├── cost_optimist.py   # Cost-Optimist persona config
+    │   │   ├── security_paranoid.py  # Security-Paranoid persona config
+    │   │   ├── scalability_realist.py # Scalability-Realist persona config
+    │   │   ├── groq_client.py     # Groq API client (Llama 3) & JSON mode
+    │   │   ├── gemini_client.py   # Phase 9: Google Gemini API client & mock generator
+    │   │   ├── judge_persona.py   # Phase 9: Pareto optimization prompt builder
+    │   │   ├── judge_node.py      # Phase 9: Judge synthesis LangGraph node functions
+    │   │   └── nodes.py           # Debater & Judge LangGraph node functions
+    │   └── graphs/            # Phase 7, 8 & 9: LangGraph State Machine, Routing & Judge
     │       ├── __init__.py
-    │       ├── base_persona.py    # PromptBuilder & registry
-    │       ├── cost_optimist.py   # Cost-Optimist persona config
-    │       ├── security_paranoid.py  # Security-Paranoid persona config
-    │       └── scalability_realist.py # Scalability-Realist persona config
+    │       ├── context_injection.py # ChromaDB RAG context injector & node
+    │       ├── debate_graph.py    # Multi-agent debate StateGraph builder & runners
+    │       └── routing.py         # Phase 8 & 9: Conditional routing, validation & Judge wiring
     └── models/                # Pydantic schemas and TypedDicts
         ├── __init__.py
         ├── input_schemas.py   # Architecture input schemas
@@ -88,7 +101,8 @@ genaiproj/
         ├── agent_output.py    # Agent & Judge output schemas
         ├── retrieval.py       # Vector DB retrieval schemas
         ├── mermaid_schemas.py # Mermaid AST schemas
-        └── persona_schemas.py # Debater persona configuration schemas
+        ├── persona_schemas.py # Debater persona configuration schemas
+        └── debate_schemas.py  # Phase 10: Debate API request/response schemas
 ```
 
 ---
@@ -114,19 +128,11 @@ genaiproj/
 | **4** | Vector Database Deployment (RAG Setup) | ✅ **COMPLETE** |
 | **5** | Declarative Diagram Parsing (Mermaid.js) | ✅ **COMPLETE** |
 | **6** | Debater Persona Engineering | ✅ **COMPLETE** |
-<<<<<<< Updated upstream
-| 7 | LangGraph State Machine Construction | ⬜ Not started |
-| 8 | Adversarial Edge Routing & Validation | ⬜ Not started |
-| 9 | The Judge Synthesis Node | ⬜ Not started |
-| 10 | API Endpoint Integration | ⬜ Not started |
-| 11 | Frontend Dashboard Scaffolding | ⬜ Not started |
-=======
 | **7** | LangGraph State Machine Construction | ✅ **COMPLETE** |
 | **8** | Adversarial Edge Routing & Validation | ✅ **COMPLETE** |
 | **9** | The Judge Synthesis Node | ✅ **COMPLETE** |
 | **10** | API Endpoint Integration | ✅ **COMPLETE** |
 | **11** | Frontend Dashboard Scaffolding | ✅ **COMPLETE** |
->>>>>>> Stashed changes
 | 12 | Visualization & Polish | ⬜ Not started |
 
 ---
@@ -229,7 +235,8 @@ This tells Pyright to resolve imports from `backend/.venv`. The CI workflow crea
     cd backend
     python -m venv .venv
     source .venv/bin/activate
-    pip install --pre -r requirements.txt
+    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+    pip install --no-cache-dir --pre -r requirements.txt
     pip install pyright
 
 - name: Run Pyright
@@ -290,94 +297,4 @@ The following files were created:
 
 ---
 
-<<<<<<< Updated upstream
-## Next Steps (Phase 7)
-=======
-## Phase 7 Deliverables (COMPLETE)
 
-The following files were created:
-- `backend/core/agents/groq_client.py` — Groq API (Llama 3) client with enforced JSON mode, markdown fence stripping, Pydantic DebaterOutput validation, and deterministic mock generator.
-- `backend/core/agents/nodes.py` — LangGraph node functions (`cost_optimist_node`, `security_paranoid_node`, `scalability_realist_node`), sync/async node factories, and transcript formatting.
-- `backend/core/graphs/context_injection.py` — RAG context injection connecting ChromaDB vector retriever to the debater prompt builder, query generation from persona hints, and LangGraph node (`rag_context_node`).
-- `backend/core/graphs/debate_graph.py` — LangGraph StateGraph builder, parallel fan-out and sequential topologies, compilation, and turn execution runners.
-- `backend/core/graphs/__init__.py` — Package exports for all graph and context injection components.
-- `backend/tests/test_groq_client.py` — Unit tests for Groq LLM integration, JSON extraction, and mock outputs (9 tests).
-- `backend/tests/test_context_injection.py` — Unit tests for context injection, keyword extraction, and RAG node (7 tests).
-- `backend/tests/test_debater_nodes.py` — Unit tests for debater node functions and transcript formatting (8 tests).
-- `backend/tests/test_debate_graph.py` — Integration tests for StateGraph construction, compilation, parallel fan-out, and async execution (7 tests).
-
----
-
-## Phase 8 Deliverables (COMPLETE)
-
-The following files were created:
-- `backend/core/graphs/routing.py` — Adversarial edge routing and validation module containing `OutputValidator`, `validation_node`, `should_continue_debate`, `increment_round_node`, `RoutedDebateGraphBuilder`, `create_routed_debate_graph`, and sync/async multi-round runners (`run_routed_debate`, `run_routed_debate_async`).
-- `backend/core/graphs/__init__.py` — Updated package exports with all Phase 8 routing symbols and builders.
-- `backend/core/__init__.py` — Updated core documentation marking Phase 8 as active.
-- `backend/tests/test_routing.py` — Comprehensive unit and integration test suite covering schema validation, circular logic detection, validation node retries, conditional edges, cycle caps, and multi-round graph execution.
-
----
-
-## Phase 9 Deliverables (COMPLETE)
-
-The following files were created:
-- `backend/core/agents/judge_persona.py` — Judge persona definition enforcing strict Pareto dominance, MODA principles, zero conversational fluff, system prompts, prompt builder, and debate transcript / RAG context formatters.
-- `backend/core/agents/gemini_client.py` — Google Gemini API client (`GeminiJudgeClient`) with structured JSON schema enforcement, automatic mock fallback for offline/test environments (`generate_mock_judge_output`), and sync/async synthesis methods.
-- `backend/core/agents/judge_node.py` — LangGraph judge synthesis node (`judge_node`, `judge_node_async`, and factory constructors `create_judge_node`, `create_async_judge_node`), markdown table formatting, state mutation (`final_matrix`, `is_complete = True`), and transcript appending.
-- `backend/core/agents/nodes.py` — Re-exported Judge node functions alongside Debater nodes.
-- `backend/core/agents/__init__.py` — Package exports for all Judge persona, client, prompt builder, and node symbols.
-- `backend/core/graphs/routing.py` — Graph integration adding `NODE_JUDGE = "judge"`, `create_synthesized_debate_graph`, `run_synthesized_debate`, and `run_synthesized_debate_async`, wiring the validation termination edge directly into the Judge node before END.
-- `backend/core/graphs/__init__.py` — Package exports for synthesized graph constructors and runners.
-- `backend/tests/test_judge.py` — Comprehensive unit and integration test suite (26 tests) covering GeminiConfig, Pareto prompts, mock generator, GeminiJudgeClient, Judge nodes, and end-to-end multi-round synthesized debates (parallel & sequential, sync & async).
-
----
-
-## Phase 10 Deliverables (COMPLETE)
-
-The following files were created / updated:
-- `backend/models/debate_schemas.py` — Pydantic request/response schemas for the debate API: `DebateRequest`, `DebateResponse`, `DebateStreamEvent`, `DebateTranscriptEntry`, `DebateErrorResponse`, `DebateMode`, and `StreamEventType`.
-- `backend/routers/debate.py` — FastAPI router with full graph execution (`POST /debate/run`) with timeout protection (408), LLM rate-limit detection (429), and internal error handling (500), plus Server-Sent Events (`POST /debate/stream`) streaming debate progress node-by-node in real-time.
-- `backend/tests/test_debate_api.py` — Comprehensive unit and integration test suite (35 tests) covering request/response validation, error classification, SSE serialization, and endpoint behavior with mocked execution.
-- `backend/main.py` — Registered `debate_router` under `/debate`, updated API lifespan and health check metadata for Phase 10.
-- `backend/models/__init__.py` — Re-exported all Phase 10 debate schema symbols.
-- `backend/routers/__init__.py` — Documented `debate.py` as an active Phase 10 router.
-- `backend/core/__init__.py` — Updated core documentation marking Phase 10 as active.
-
----
-
-## Phase 11 Deliverables (COMPLETE)
-
-The following files were created:
-- `frontend/package.json` — Next.js 16 (App Router) + React 19 + Tailwind CSS + Lucide React icon library.
-- `frontend/src/types/debate.ts` — TypeScript type definitions strictly mirroring backend Pydantic schemas (`DebateRequest`, `DebateResponse`, `DebateStreamEvent`, `JudgeOutput`, `DebaterOutput`, `AgentNodeState`, `DebateUIState`, etc.).
-- `frontend/src/lib/api.ts` — Native fetch client with `ReadableStream` for consuming backend Server-Sent Events (`POST /debate/stream`) and one-shot execution (`POST /debate/run`).
-- `frontend/src/hooks/useDebateStream.ts` — React hook managing debate SSE stream lifecycle, round progression, node activation states, live transcript appending, and error handling via `useReducer`.
-- `frontend/src/app/globals.css` — Dark glassmorphism design system featuring agent-specific color tokens (Cost=emerald, Security=red, Scalability=blue, Judge=amber), glow animations, and responsive scrollbars.
-- `frontend/src/components/Header.tsx` — Header component with branding, glowing logo badge, and active debate status indicator.
-- `frontend/src/components/AgentNode.tsx` — Visual agent node component with role icons, active pulsing animations, completed status glows, and status badges.
-- `frontend/src/components/ExecutionTracker.tsx` — Visual graph component showing debater nodes in a grid connected to the Judge node, with dynamic progress bar and round counter.
-- `frontend/src/components/InputPanel.tsx` — Multi-modal input interface supporting plain text and Mermaid.js declarative diagrams, automatic Mermaid syntax detection, character counter, and 3 preloaded architecture presets.
-- `frontend/src/components/ControlBar.tsx` — Debate configuration controls: max rounds slider (1-5), execution mode (parallel vs sequential), analysis scope selector, Gemini Judge toggle, and start/stop/reset actions.
-- `frontend/src/components/TranscriptFeed.tsx` — Real-time debate transcript feed with persona filtering (All, Cost, Security, Scalability, Judge), structured argument parsing, and auto-scrolling with user-scroll detection.
-- `frontend/src/components/TradeOffMatrix.tsx` — Enterprise data table displaying the Judge's final JSON output with recommended architecture, decision impact matrix, mandatory mitigations, consensus points, and sacrificed metrics chips.
-- `frontend/src/app/page.tsx` — Fully assembled interactive dashboard wiring all components together with `useDebateStream`.
-
----
-
-## Next Steps (Phase 12)
-
-When starting Phase 12, implement:
-- Trade-Off Matrix UI: Final visual enhancements, export options, and chart/graph visualizers for the Judge's Pareto frontier.
-- End-to-End Testing: Integration tests verifying that frontend, FastAPI backend, LangGraph state machine, Groq debater agents, and Gemini Judge operate seamlessly together.
-- Documentation: Finalize repository `README.md` detailing architecture, Pareto Optimality, Abstract Argumentation theory, and local setup instructions.
-
-Refer to `phaseplan.md` Phase 12 for the full task list.
-
->>>>>>> Stashed changes
-
-When starting Phase 7, implement:
-- LangGraph node functions for each debating agent (`backend/core/graphs/`)
-- Groq API integration (Llama 3) for debater agent generation
-- Context injection connecting ChromaDB vector retriever to the debater prompt builder
-
-Refer to `phaseplan.md` Phase 7 for the full task list.

@@ -15,7 +15,7 @@ Key data structures:
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -129,8 +129,82 @@ class RetrievedContext(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# LangGraph State (TypedDict)
+# LangGraph State Reducers & TypedDict
 # ---------------------------------------------------------------------------
+
+
+def merge_context_lists(
+    existing: list[dict[str, object]] | None,
+    new_items: list[dict[str, object]] | None,
+) -> list[dict[str, object]]:
+    """Merge RAG context snippets, deduplicating by text prefix."""
+    if not existing:
+        return list(new_items or [])
+    if not new_items:
+        return list(existing)
+    seen: set[str] = set()
+    merged: list[dict[str, object]] = []
+    for item in existing:
+        key = str(item.get("chunk_text", ""))[:80]
+        if key not in seen:
+            seen.add(key)
+            merged.append(item)
+    for item in new_items:
+        key = str(item.get("chunk_text", ""))[:80]
+        if key not in seen:
+            seen.add(key)
+            merged.append(item)
+    return merged
+
+
+def _safe_int(val: object, default: int = 0) -> int:
+    """Safely convert an object to an integer."""
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str):
+        try:
+            return int(val)
+        except ValueError:
+            return default
+    return default
+
+
+def merge_transcripts(
+    existing: list[dict[str, object]] | None,
+    new_items: list[dict[str, object]] | None,
+) -> list[dict[str, object]]:
+    """Merge transcript entries in chronological order, replacing prior attempts on retry."""
+    if not existing:
+        return list(new_items or [])
+    if not new_items:
+        return list(existing)
+
+    result = list(existing)
+    index_map: dict[tuple[str, int], int] = {}
+    for i, item in enumerate(result):
+        key = (str(item.get("agent_id", "")), _safe_int(item.get("round_number")))
+        index_map[key] = i
+
+    for item in new_items:
+        key = (str(item.get("agent_id", "")), _safe_int(item.get("round_number")))
+        if key in index_map and _safe_int(item.get("retry_count")) > 0:
+            result[index_map[key]] = item
+        else:
+            index_map[key] = len(result)
+            result.append(item)
+    return result
+
+
+def merge_validations(
+    existing: list[dict[str, object]] | None,
+    new_items: list[dict[str, object]] | None,
+) -> list[dict[str, object]]:
+    """Merge validation results in chronological order."""
+    if not existing:
+        return list(new_items or [])
+    if not new_items:
+        return list(existing)
+    return list(existing) + list(new_items)
 
 
 class DebateState(TypedDict, total=False):
@@ -167,11 +241,11 @@ class DebateState(TypedDict, total=False):
     active_agents: list[str]
 
     # ---- RAG context (Phase 4) ----
-    rag_context: list[dict[str, object]]  # Serialized RetrievedContext list
+    rag_context: Annotated[list[dict[str, object]], merge_context_lists]
 
     # ---- Debate transcript ----
-    transcript: list[dict[str, object]]  # Serialized DebateMessage list
-    validations: list[dict[str, object]]  # Serialized ValidationResult list
+    transcript: Annotated[list[dict[str, object]], merge_transcripts]
+    validations: Annotated[list[dict[str, object]], merge_validations]
 
     # ---- Loop control ----
     current_round: int
