@@ -239,8 +239,7 @@ def generate_mock_debater_output(
                 AgentArgument(
                     claim="Managed database storage tiering reduces persistent storage unit costs.",
                     evidence=(
-                        "Aurora Serverless auto-scales down to 0.5 ACU during "
-                        "off-peak windows."
+                        "Aurora Serverless auto-scales down to 0.5 ACU during off-peak windows."
                     ),
                     confidence=Confidence.MEDIUM,
                     affected_components=[target_components[-1]],
