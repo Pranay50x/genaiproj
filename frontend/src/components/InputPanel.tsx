@@ -10,9 +10,10 @@
 
 "use client";
 
-import { useMemo } from "react";
-import { Code2, FileText, Sparkles, Layers } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Code2, FileText, Sparkles, Layers, Eye, Edit3, Columns } from "lucide-react";
 import type { InputFormat } from "@/types/debate";
+import MermaidPreview from "@/components/MermaidPreview";
 
 interface InputPanelProps {
   value: string;
@@ -71,6 +72,8 @@ export const EXAMPLE_ARCHITECTURES: ExampleArchitecture[] = [
   },
 ];
 
+type MermaidViewMode = "editor" | "preview" | "split";
+
 export default function InputPanel({
   value,
   onChange,
@@ -78,6 +81,8 @@ export default function InputPanel({
   onFormatChange,
   disabled = false,
 }: InputPanelProps) {
+  const [mermaidView, setMermaidView] = useState<MermaidViewMode>("split");
+
   // Detect if user typed Mermaid keywords while in text mode
   const seemsLikeMermaid = useMemo(() => {
     if (format === "mermaid" || !value) return false;
@@ -94,18 +99,18 @@ export default function InputPanel({
   return (
     <div className="glass-card p-6 flex flex-col gap-4">
       {/* Top Bar: Tabs & Preset selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/40">
         {/* Mode Toggle Tabs */}
-        <div className="flex items-center rounded-xl bg-border-subtle p-1 border border-border">
+        <div className="flex items-center rounded-xl bg-border-subtle/80 p-1 border border-border/60 shadow-inner">
           <button
             type="button"
             onClick={() => onFormatChange("text")}
             disabled={disabled}
             className={`
-              flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all
+              flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
               ${
                 format === "text"
-                  ? "bg-accent/20 text-accent border border-accent/30 shadow-sm"
+                  ? "bg-accent/25 text-white border border-accent/40 shadow-sm"
                   : "text-muted hover:text-foreground hover:bg-white/5"
               }
               ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
@@ -119,10 +124,10 @@ export default function InputPanel({
             onClick={() => onFormatChange("mermaid")}
             disabled={disabled}
             className={`
-              flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all
+              flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
               ${
                 format === "mermaid"
-                  ? "bg-accent/20 text-accent border border-accent/30 shadow-sm"
+                  ? "bg-accent/25 text-white border border-accent/40 shadow-sm"
                   : "text-muted hover:text-foreground hover:bg-white/5"
               }
               ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
@@ -135,7 +140,7 @@ export default function InputPanel({
 
         {/* Presets Pills */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs text-muted flex items-center gap-1 mr-1">
+          <span className="text-[11px] font-medium text-muted flex items-center gap-1 mr-0.5">
             <Sparkles className="w-3 h-3 text-accent" />
             Presets:
           </span>
@@ -148,7 +153,7 @@ export default function InputPanel({
                 onFormatChange(example.format);
                 onChange(example.content);
               }}
-              className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-hover border border-border text-foreground hover:border-accent/40 hover:text-accent transition-all disabled:opacity-50"
+              className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface-hover/80 border border-border/80 text-foreground hover:border-accent/50 hover:bg-accent/10 hover:text-accent transition-all disabled:opacity-50 cursor-pointer shadow-sm"
             >
               {example.name}
             </button>
@@ -166,34 +171,89 @@ export default function InputPanel({
           <button
             type="button"
             onClick={() => onFormatChange("mermaid")}
-            className="text-xs font-semibold text-accent underline hover:text-accent/80 ml-2"
+            className="text-xs font-semibold text-accent underline hover:text-accent/80 ml-2 cursor-pointer"
           >
             Switch to Mermaid
           </button>
         </div>
       )}
 
-      {/* Input Area */}
-      <div className="relative">
-        <textarea
-          id="architecture-input"
-          disabled={disabled}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={11}
-          placeholder={
-            format === "mermaid"
-              ? "graph TD\n  Client[Browser/App] --> APIGw[API Gateway]\n  APIGw --> AuthSvc[Auth Service]\n  APIGw --> CoreSvc[Core Service]\n  CoreSvc --> DB[(Primary Database)]"
-              : "Describe your system architecture, components, data flows, databases, caching layers, and external dependencies in plain English..."
-          }
-          className={`
-            w-full rounded-xl bg-black/40 border border-border p-4 text-sm text-foreground
-            placeholder:text-muted/60 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent
-            transition-all resize-y
-            ${format === "mermaid" ? "font-mono text-xs leading-relaxed" : "leading-relaxed"}
-            ${disabled ? "opacity-60 cursor-not-allowed" : ""}
-          `}
-        />
+      {/* Mermaid View Mode Selector (Editor / Preview / Split) */}
+      {format === "mermaid" && (
+        <div className="flex items-center justify-between text-xs border-b border-border/40 pb-2">
+          <span className="text-muted font-medium text-[11px]">Diagram Workspace</span>
+          <div className="flex items-center rounded-lg bg-black/40 p-0.5 border border-border text-[11px]">
+            <button
+              type="button"
+              onClick={() => setMermaidView("editor")}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                mermaidView === "editor"
+                  ? "bg-accent/20 text-accent font-semibold"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <Edit3 className="w-3 h-3" />
+              Source
+            </button>
+            <button
+              type="button"
+              onClick={() => setMermaidView("preview")}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                mermaidView === "preview"
+                  ? "bg-accent/20 text-accent font-semibold"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <Eye className="w-3 h-3" />
+              Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => setMermaidView("split")}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors cursor-pointer ${
+                mermaidView === "split"
+                  ? "bg-accent/20 text-accent font-semibold"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <Columns className="w-3 h-3" />
+              Split
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Input Area / Preview Area */}
+      <div className="space-y-3">
+        {/* Editor View */}
+        {(format === "text" || mermaidView !== "preview") && (
+          <div className="relative">
+            <textarea
+              id="architecture-input"
+              disabled={disabled}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              rows={format === "mermaid" && mermaidView === "split" ? 6 : 11}
+              placeholder={
+                format === "mermaid"
+                  ? "graph TD\n  Client[Browser/App] --> APIGw[API Gateway]\n  APIGw --> AuthSvc[Auth Service]\n  APIGw --> CoreSvc[Core Service]\n  CoreSvc --> DB[(Primary Database)]"
+                  : "Describe your system architecture, components, data flows, databases, caching layers, and external dependencies in plain English..."
+              }
+              className={`
+                w-full rounded-xl bg-black/40 border border-border p-4 text-sm text-foreground
+                placeholder:text-muted/60 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent
+                transition-all resize-y
+                ${format === "mermaid" ? "font-mono text-xs leading-relaxed" : "leading-relaxed"}
+                ${disabled ? "opacity-60 cursor-not-allowed" : ""}
+              `}
+            />
+          </div>
+        )}
+
+        {/* Live Diagram Visualizer */}
+        {format === "mermaid" && mermaidView !== "editor" && (
+          <MermaidPreview chart={value} />
+        )}
       </div>
 
       {/* Footer Info */}

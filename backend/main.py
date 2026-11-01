@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan: startup and shutdown events."""
     # Startup
     print("🚀 MACE Backend starting up...")
-    print("📦 Phase 10: API Endpoint Integration active.")
+    print("📦 Phase 12: Visualization & Polish active.")
     yield
     # Shutdown
     print("🛑 MACE Backend shutting down...")
@@ -31,7 +31,7 @@ app = FastAPI(
         "An adversarial AI system for autonomous system-design analysis. "
         "Agents debate architecture trade-offs; a Pareto Judge synthesizes the result."
     ),
-    version="0.1.0",
+    version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -76,9 +76,9 @@ async def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "service": "mace-backend",
-        "version": "0.10.0",
-        "phase": 10,
-        "phase_name": "API Endpoint Integration",
+        "version": "1.0.0",
+        "phase": 12,
+        "phase_name": "Visualization & Polish",
     }
 
 

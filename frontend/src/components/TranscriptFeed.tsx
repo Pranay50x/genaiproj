@@ -23,7 +23,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
-import type { AgentRole, DebateTranscriptEntry } from "@/types/debate";
+import type { DebateTranscriptEntry } from "@/types/debate";
 
 interface TranscriptFeedProps {
   entries: DebateTranscriptEntry[];

@@ -25,7 +25,7 @@ export default function ExecutionTracker({ state }: ExecutionTrackerProps) {
   return (
     <div className="glass-card p-6 space-y-6">
       {/* Section Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between pb-1">
         <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
           <RotateCcw
             className={`w-4 h-4 text-accent ${isRunning ? "animate-spin" : ""}`}
@@ -33,12 +33,12 @@ export default function ExecutionTracker({ state }: ExecutionTrackerProps) {
           Execution Tracker
         </h2>
         {state.phase !== "idle" && (
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 border border-accent/25 text-xs font-medium">
             <span className="text-muted">Round</span>
-            <span className="font-mono text-accent font-semibold">
-              {state.currentRound}
+            <span className="font-mono text-accent font-bold">
+              {Math.min(Math.max(1, state.currentRound), state.maxRounds)}
             </span>
-            <span className="text-muted">/</span>
+            <span className="text-muted/50">/</span>
             <span className="font-mono text-muted">{state.maxRounds}</span>
           </div>
         )}
@@ -46,13 +46,13 @@ export default function ExecutionTracker({ state }: ExecutionTrackerProps) {
 
       {/* Progress Bar */}
       {state.phase !== "idle" && (
-        <div className="w-full h-1.5 rounded-full bg-border-subtle overflow-hidden">
+        <div className="w-full h-2 rounded-full bg-border-subtle/80 p-0.5 border border-border/40 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-accent to-agent-cost transition-all duration-700 ease-out"
+            className="h-full rounded-full bg-gradient-to-r from-accent via-indigo-400 to-emerald-400 transition-all duration-500 ease-out"
             style={{
               width: isCompleted
                 ? "100%"
-                : `${((state.currentRound - 1) / state.maxRounds) * 100 + (isRunning ? 10 : 0)}%`,
+                : `${Math.max(10, Math.min(100, ((state.currentRound || 1) / state.maxRounds) * 100))}%`,
             }}
           />
         </div>

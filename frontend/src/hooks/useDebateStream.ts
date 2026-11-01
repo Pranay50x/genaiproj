@@ -20,7 +20,6 @@ import type {
   DebateTranscriptEntry,
   DebateUIState,
   InputFormat,
-  JudgeOutput,
 } from "@/types/debate";
 
 // ---------------------------------------------------------------------------
@@ -156,6 +155,7 @@ function debateReducer(state: DebateUIState, action: Action): DebateUIState {
       return {
         ...state,
         phase: "completed",
+        currentRound: response.total_rounds || state.maxRounds,
         transcript: response.transcript || state.transcript,
         finalMatrix: response.final_matrix || null,
         nodes: state.nodes.map((n) => ({ ...n, status: "completed" as const })),
