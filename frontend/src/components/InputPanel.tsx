@@ -97,9 +97,8 @@ export default function InputPanel({
   }, [value, format]);
 
   return (
-    <div className="glass-card p-6 flex flex-col gap-4">
-      {/* Top Bar: Tabs & Preset selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/40">
+    <div className="glass-card flex flex-col gap-5 p-5 md:p-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-start">
         {/* Mode Toggle Tabs */}
         <div className="flex items-center rounded-xl bg-border-subtle/80 p-1 border border-border/60 shadow-inner">
           <button

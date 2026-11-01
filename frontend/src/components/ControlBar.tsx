@@ -61,17 +61,24 @@ export default function ControlBar({
   onCancel,
 }: ControlBarProps) {
   return (
-    <div className="glass-card p-6 flex flex-col gap-5">
-      <div className="flex items-center gap-2 text-sm font-semibold text-foreground border-b border-border/40 pb-3">
-        <SlidersHorizontal className="w-4 h-4 text-accent" />
-        Debate Engine Configuration
+    <div className="glass-card flex flex-col gap-6 p-5 md:p-6">
+      <div className="flex items-start justify-between border-b border-border-subtle pb-5">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">
+            <SlidersHorizontal className="size-3.5" />
+            Run parameters
+          </div>
+          <h3 className="text-lg font-semibold tracking-tight text-foreground">Debate engine configuration</h3>
+          <p className="mt-1 text-xs leading-5 text-muted">Tune the panel before starting a review.</p>
+        </div>
+        <span className="rounded border border-border px-2 py-1 font-mono text-[10px] text-muted">CONFIG</span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {/* Max Rounds Slider */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-background/40 p-4">
           <div className="flex items-center justify-between text-xs font-medium">
-            <span className="text-muted">Max Debate Rounds</span>
+            <span className="text-muted">Review depth</span>
             <span className="font-mono text-accent font-semibold px-2 py-0.5 rounded bg-accent/10 border border-accent/20">
               {maxRounds} {maxRounds === 1 ? "round" : "rounds"}
             </span>
@@ -96,8 +103,8 @@ export default function ControlBar({
         </div>
 
         {/* Execution Mode */}
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-muted">Execution Mode</span>
+        <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-background/40 p-4">
+          <span className="text-xs font-medium text-muted">Panel orchestration</span>
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-border">
             <button
               type="button"
@@ -137,9 +144,9 @@ export default function ControlBar({
         </div>
 
         {/* Analysis Scope */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-background/40 p-4">
           <label htmlFor="analysis-scope" className="text-xs font-medium text-muted">
-            Analysis Scope
+            Decision lens
           </label>
           <select
             id="analysis-scope"
@@ -157,8 +164,8 @@ export default function ControlBar({
         </div>
 
         {/* Include Judge Toggle */}
-        <div className="flex flex-col gap-2 justify-center">
-          <span className="text-xs font-medium text-muted">Pareto Judge Synthesis</span>
+        <div className="flex flex-col justify-center gap-2 rounded-lg border border-border-subtle bg-background/40 p-4">
+          <span className="text-xs font-medium text-muted">Synthesis pass</span>
           <label className="flex items-center gap-3 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -177,7 +184,7 @@ export default function ControlBar({
       </div>
 
       {/* Action Buttons Row */}
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-border/40">
+      <div className="flex flex-col-reverse items-stretch justify-between gap-3 border-t border-border-subtle pt-5 sm:flex-row sm:items-center">
         <button
           type="button"
           onClick={onReset}

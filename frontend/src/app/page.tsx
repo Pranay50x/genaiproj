@@ -8,7 +8,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Terminal, Layers } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Layers, Terminal } from "lucide-react";
 
 import Header from "@/components/Header";
 import InputPanel, { EXAMPLE_ARCHITECTURES } from "@/components/InputPanel";
@@ -52,8 +52,25 @@ export default function Home() {
       {/* Top Header */}
       <Header isRunning={isRunning} />
 
-      {/* Main Dashboard Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 py-7 md:px-8 lg:px-10">
+        <div className="mb-8 flex flex-col gap-5 border-b border-border-subtle pb-7 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
+              <span className="size-1.5 rounded-full bg-accent" />
+              Architecture review workspace
+            </div>
+            <h2 className="text-3xl font-semibold tracking-[-0.04em] text-foreground md:text-4xl">
+              Stress-test your system design.
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
+              Give three specialized reviewers the same architecture and get a structured, evidence-led decision before you ship.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <span className="rounded-full border border-border px-3 py-1.5">v1.0 / workspace</span>
+            <span className="rounded-full border border-border px-3 py-1.5">SSE connected</span>
+          </div>
+        </div>
         {/* Error Alert Banner */}
         {state.error && (
           <div className="p-4 rounded-xl bg-agent-security-bg border border-agent-security/40 text-agent-security flex items-start justify-between gap-3 animate-fade-in-up">
@@ -76,8 +93,15 @@ export default function Home() {
           </div>
         )}
 
-        {/* Top Grid: Input & Controls on Left, Visual Execution on Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">01 / Define the brief</p>
+            <p className="mt-1 text-xs text-muted">Describe the system you want the panel to challenge.</p>
+          </div>
+          <ArrowUpRight className="hidden size-4 text-muted md:block" />
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           {/* Left Column (5 cols on lg) */}
           <div className="lg:col-span-5 space-y-6">
             <InputPanel
