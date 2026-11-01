@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   MACE — Multi-Agent Consensus & Argumentation Engine
+   Global Design System (Tailwind CSS v4 + custom tokens)
+   ========================================================================= */
+
+/* ------- Custom Theme Tokens ------- */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border-color);
+  --color-border-subtle: var(--border-subtle);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-glow: var(--accent-glow);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Agent colors */
+  --color-agent-cost: var(--agent-cost);
+  --color-agent-security: var(--agent-security);
+  --color-agent-scalability: var(--agent-scalability);
+  --color-agent-judge: var(--agent-judge);
+
+  --color-agent-cost-glow: var(--agent-cost-glow);
+  --color-agent-security-glow: var(--agent-security-glow);
+  --color-agent-scalability-glow: var(--agent-scalability-glow);
+  --color-agent-judge-glow: var(--agent-judge-glow);
+
+  --color-agent-cost-bg: var(--agent-cost-bg);
+  --color-agent-security-bg: var(--agent-security-bg);
+  --color-agent-scalability-bg: var(--agent-scalability-bg);
+  --color-agent-judge-bg: var(--agent-judge-bg);
+}
+
+/* ------- Dark-mode Root Variables ------- */
+:root {
+  --background: #06080d;
+  --foreground: #e8ecf4;
+  --surface: rgba(15, 20, 35, 0.8);
+  --surface-hover: rgba(25, 32, 55, 0.85);
+  --border-color: rgba(99, 120, 170, 0.18);
+  --border-subtle: rgba(99, 120, 170, 0.08);
+  --muted: #6b7a99;
+  --accent: #7c6bff;
+  --accent-glow: rgba(124, 107, 255, 0.25);
+
+  /* Agent color system */
+  --agent-cost: #34d399;
+  --agent-security: #f87171;
+  --agent-scalability: #60a5fa;
+  --agent-judge: #fbbf24;
+
+  --agent-cost-glow: rgba(52, 211, 153, 0.3);
+  --agent-security-glow: rgba(248, 113, 113, 0.3);
+  --agent-scalability-glow: rgba(96, 165, 250, 0.3);
+  --agent-judge-glow: rgba(251, 191, 36, 0.3);
+
+  --agent-cost-bg: rgba(52, 211, 153, 0.08);
+  --agent-security-bg: rgba(248, 113, 113, 0.08);
+  --agent-scalability-bg: rgba(96, 165, 250, 0.08);
+  --agent-judge-bg: rgba(251, 191, 36, 0.08);
+}
+
+/* ------- Base Styles ------- */
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ------- Scrollbar ------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 120, 170, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 120, 170, 0.45);
+}
+
+/* ------- Glass Card Utility ------- */
+.glass-card {
+  background: var(--surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+}
+
+.glass-card-sm {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+/* ------- Glowing Agent Nodes ------- */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 12px var(--glow-color),
+                0 0 32px var(--glow-color);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 20px var(--glow-color),
+                0 0 48px var(--glow-color);
+    transform: scale(1.04);
+  }
+}
+
+.node-active {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* ------- Typing Cursor ------- */
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.typing-cursor::after {
+  content: "▌";
+  animation: blink-cursor 0.8s ease-in-out infinite;
+  color: var(--accent);
+}
+
+/* ------- Fade-in Animation ------- */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.4s ease-out forwards;
+}
+
+/* ------- Subtle Shimmer (loading state) ------- */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--border-subtle) 25%,
+    var(--border-color) 50%,
+    var(--border-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+
+/* ------- Connection Line ------- */
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.connection-line {
+  stroke-dasharray: 8, 6;
+  animation: dash-flow 0.8s linear infinite;
+}
+
+/* ------- Severity Badge Colors ------- */
+.severity-low { color: #34d399; }
+.severity-medium { color: #fbbf24; }
+.severity-high { color: #fb923c; }
+.severity-critical { color: #f87171; }
+
+/* ------- Background Mesh Gradient ------- */
+.bg-mesh {
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124, 107, 255, 0.06), transparent),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(52, 211, 153, 0.04), transparent),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(96, 165, 250, 0.03), transparent);
+}
