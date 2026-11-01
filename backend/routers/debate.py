@@ -22,7 +22,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncGenerator
-from typing import cast
+from typing import Any, cast
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -333,6 +333,8 @@ async def _debate_event_generator(
     Yields:
         SSE-formatted strings (``event: <type>\\ndata: <json>\\n\\n``).
     """
+    max_rounds = int(initial_state.get("max_rounds") or DEFAULT_MAX_ROUNDS)
+
     # Emit debate_started
     yield _format_sse_event(
         DebateStreamEvent(
@@ -340,20 +342,58 @@ async def _debate_event_generator(
             data={
                 "mode": mode,
                 "include_judge": include_judge,
-                "max_rounds": int(initial_state.get("max_rounds") or DEFAULT_MAX_ROUNDS),
+                "max_rounds": max_rounds,
             },
         )
     )
 
-    try:
-        # Execute the debate graph and stream node-level events
-        final_state = await _execute_debate_with_streaming(
-            initial_state=initial_state,
-            mode=mode,
-            include_judge=include_judge,
-        )
+    event_queue: asyncio.Queue[DebateStreamEvent | None] = asyncio.Queue()
 
-        # Build and emit the final response
+    async def _runner() -> DebateState:
+        try:
+            try:
+                return await _execute_debate_with_streaming(
+                    initial_state=initial_state,
+                    mode=mode,
+                    include_judge=include_judge,
+                    event_queue=event_queue,
+                )
+            except TypeError:
+                return await _execute_debate_with_streaming(
+                    initial_state=initial_state,
+                    mode=mode,
+                    include_judge=include_judge,
+                )
+        finally:
+            event_queue.put_nowait(None)
+
+    runner_task = asyncio.create_task(_runner())
+
+    try:
+        while True:
+            get_event_task = asyncio.create_task(event_queue.get())
+            done, _ = await asyncio.wait(
+                [get_event_task, runner_task],
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+
+            if get_event_task in done:
+                event = get_event_task.result()
+                if event is not None:
+                    yield _format_sse_event(event)
+                else:
+                    break
+            else:
+                get_event_task.cancel()
+
+            if runner_task.done():
+                while not event_queue.empty():
+                    ev = event_queue.get_nowait()
+                    if ev is not None:
+                        yield _format_sse_event(ev)
+                break
+
+        final_state = await runner_task
         response = _build_debate_response(final_state)
         yield _format_sse_event(
             DebateStreamEvent(
@@ -390,28 +430,169 @@ async def _execute_debate_with_streaming(
     initial_state: DebateState,
     mode: str = "parallel",
     include_judge: bool = True,
+    event_queue: asyncio.Queue[DebateStreamEvent | None] | None = None,
 ) -> DebateState:
-    """Execute the debate, returning the final state.
-
-    This delegates to the async runner. The streaming events for
-    individual nodes are emitted by the event generator wrapper.
+    """Execute the debate with real-time node streaming updates.
 
     Args:
         initial_state: Initialised DebateState.
         mode: Execution topology.
         include_judge: Whether to include Judge synthesis.
+        event_queue: Optional async queue to receive real-time DebateStreamEvents.
 
     Returns:
         Final DebateState.
     """
-    return await asyncio.wait_for(
-        _execute_debate_async(
-            initial_state=initial_state,
-            mode=mode,
-            include_judge=include_judge,
-        ),
-        timeout=DEBATE_TIMEOUT_SECONDS,
+    from core.graphs.routing import create_routed_debate_graph
+    from models.graph_state import (
+        merge_context_lists,
+        merge_transcripts,
+        merge_validations,
     )
+
+    max_rounds = int(initial_state.get("max_rounds") or DEFAULT_MAX_ROUNDS)
+
+    if event_queue is not None:
+        event_queue.put_nowait(
+            DebateStreamEvent(
+                event_type=StreamEventType.ROUND_STARTED,
+                round_number=1,
+            )
+        )
+
+    graph: Any = create_routed_debate_graph(
+        mode=mode,
+        include_judge=include_judge,
+        is_async=True,
+    )
+
+    current_round = 1
+    recursion_limit = max_rounds * 10 + 20
+    accumulated_state: dict[str, object] = dict(initial_state)
+
+    async for chunk_raw in graph.astream(
+        initial_state,
+        stream_mode="updates",
+        config={"recursion_limit": recursion_limit},
+    ):
+        if not isinstance(chunk_raw, dict):
+            continue
+        chunk = cast(dict[str, object], chunk_raw)
+
+        for node_name, node_update_raw in chunk.items():
+            if not isinstance(node_update_raw, dict):
+                continue
+            node_update = cast(dict[str, object], node_update_raw)
+
+            for k, v in node_update.items():
+                if k == "transcript" and isinstance(v, list):
+                    raw_cur_t = accumulated_state.get("transcript") or []
+                    existing_t = cast(list[dict[str, object]], raw_cur_t)
+                    new_t = cast(list[dict[str, object]], v)
+                    accumulated_state["transcript"] = merge_transcripts(existing_t, new_t)
+                elif k == "validations" and isinstance(v, list):
+                    raw_cur_v = accumulated_state.get("validations") or []
+                    existing_v = cast(list[dict[str, object]], raw_cur_v)
+                    new_v = cast(list[dict[str, object]], v)
+                    accumulated_state["validations"] = merge_validations(existing_v, new_v)
+                elif k == "rag_context" and isinstance(v, list):
+                    raw_cur_r = accumulated_state.get("rag_context") or []
+                    existing_r = cast(list[dict[str, object]], raw_cur_r)
+                    new_r = cast(list[dict[str, object]], v)
+                    accumulated_state["rag_context"] = merge_context_lists(existing_r, new_r)
+                else:
+                    accumulated_state[k] = v
+
+            if event_queue is not None:
+                if node_name in ("cost_optimist", "security_paranoid", "scalability_realist"):
+                    raw_transcripts = node_update.get("transcript")
+                    if isinstance(raw_transcripts, list) and raw_transcripts:
+                        transcripts_list = cast(list[object], raw_transcripts)
+                        last_msg_obj = transcripts_list[-1]
+                        if isinstance(last_msg_obj, dict):
+                            last_msg = cast(dict[str, object], last_msg_obj)
+                            content = str(last_msg.get("content", ""))
+                            round_num_val = last_msg.get("round_number")
+                            round_num = (
+                                int(round_num_val)
+                                if isinstance(round_num_val, int)
+                                else current_round
+                            )
+                            raw_json_val = last_msg.get("raw_json")
+                            raw_json = (
+                                cast(dict[str, object], raw_json_val)
+                                if isinstance(raw_json_val, dict)
+                                else {}
+                            )
+                            event_queue.put_nowait(
+                                DebateStreamEvent(
+                                    event_type=StreamEventType.NODE_COMPLETED,
+                                    node_name=node_name,
+                                    round_number=round_num,
+                                    data={
+                                        "content": content,
+                                        "agent_id": node_name,
+                                        "raw_json": raw_json,
+                                    },
+                                )
+                            )
+
+                elif node_name == "validation":
+                    validations_obj = node_update.get("validations")
+                    if isinstance(validations_obj, list):
+                        event_queue.put_nowait(
+                            DebateStreamEvent(
+                                event_type=StreamEventType.VALIDATION_RESULT,
+                                round_number=current_round,
+                                data={"validations": cast(list[object], validations_obj)},
+                            )
+                        )
+
+                elif node_name == "increment_round":
+                    new_round_val = node_update.get("current_round")
+                    new_round = (
+                        int(new_round_val)
+                        if isinstance(new_round_val, int)
+                        else (current_round + 1)
+                    )
+                    event_queue.put_nowait(
+                        DebateStreamEvent(
+                            event_type=StreamEventType.ROUND_COMPLETED,
+                            round_number=current_round,
+                        )
+                    )
+                    current_round = new_round
+                    event_queue.put_nowait(
+                        DebateStreamEvent(
+                            event_type=StreamEventType.ROUND_STARTED,
+                            round_number=current_round,
+                        )
+                    )
+
+                elif node_name == "judge":
+                    event_queue.put_nowait(
+                        DebateStreamEvent(
+                            event_type=StreamEventType.JUDGE_STARTED,
+                            node_name="judge",
+                            round_number=current_round,
+                        )
+                    )
+                    final_matrix_val = node_update.get("final_matrix")
+                    final_matrix_dict = (
+                        cast(dict[str, object], final_matrix_val)
+                        if isinstance(final_matrix_val, dict)
+                        else {}
+                    )
+                    event_queue.put_nowait(
+                        DebateStreamEvent(
+                            event_type=StreamEventType.JUDGE_COMPLETED,
+                            node_name="judge",
+                            round_number=current_round,
+                            data={"final_matrix": final_matrix_dict},
+                        )
+                    )
+
+    return cast(DebateState, accumulated_state)
 
 
 # ---------------------------------------------------------------------------

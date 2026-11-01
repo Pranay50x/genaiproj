@@ -201,23 +201,51 @@ def generate_mock_debater_output(
         tradeoff = (
             "Accept cold-start latency spikes of 50-150ms in exchange for zero idle compute cost."
         )
-        arguments = [
-            AgentArgument(
-                claim="Serverless auto-scaling eliminates idle over-provisioning spend.",
-                evidence=(
-                    "AWS Well-Architected Cost Pillar indicates up to 55% "
-                    "savings using autoscaled compute."
+        if round_number >= 3:
+            arguments = [
+                AgentArgument(
+                    claim="Graviton ARM processors provide 40% better price-performance ratio.",
+                    evidence=(
+                        "AWS Compute Optimizer benchmarks show 20-40% lower cost "
+                        "per transaction on ARM64."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=target_components[:2],
                 ),
-                confidence=Confidence.HIGH,
-                affected_components=target_components[:2],
-            ),
-            AgentArgument(
-                claim="Managed database storage tiering reduces persistent storage unit costs.",
-                evidence="Aurora Serverless auto-scales down to 0.5 ACU during off-peak windows.",
-                confidence=Confidence.MEDIUM,
-                affected_components=[target_components[-1]],
-            ),
-        ]
+                AgentArgument(
+                    claim=(
+                        "Automated object storage lifecycle transitions reduce cold "
+                        "data retention costs by 70%."
+                    ),
+                    evidence=(
+                        "S3 Glacier Instant Retrieval tiering cuts long-term archive "
+                        "storage spend significantly."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=[target_components[-1]],
+                ),
+            ]
+        else:
+            arguments = [
+                AgentArgument(
+                    claim="Serverless auto-scaling eliminates idle over-provisioning spend.",
+                    evidence=(
+                        "AWS Well-Architected Cost Pillar indicates up to 55% "
+                        "savings using autoscaled compute."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=target_components[:2],
+                ),
+                AgentArgument(
+                    claim="Managed database storage tiering reduces persistent storage unit costs.",
+                    evidence=(
+                        "Aurora Serverless auto-scales down to 0.5 ACU during "
+                        "off-peak windows."
+                    ),
+                    confidence=Confidence.MEDIUM,
+                    affected_components=[target_components[-1]],
+                ),
+            ]
         critiques = (
             [
                 CritiquePoint(
@@ -245,6 +273,32 @@ def generate_mock_debater_output(
                 f"and continuous posture evaluation across {target_components[-1]}. "
                 f"Enforce immutable audit trails with automated admission gates."
             )
+            arguments = [
+                AgentArgument(
+                    claim=(
+                        "Zero-standing-privilege access with ephemeral certificates prevents "
+                        "lateral credential compromise."
+                    ),
+                    evidence=(
+                        "NIST SP 800-207 Zero Trust Architecture requires dynamic, short-lived "
+                        "cryptographic authorization tokens."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=target_components,
+                ),
+                AgentArgument(
+                    claim=(
+                        "Kernel-level eBPF telemetry is necessary to detect container escape "
+                        "and in-memory execution tampering."
+                    ),
+                    evidence=(
+                        "Cilium and Tetragon eBPF telemetry provides deterministic syscall "
+                        "enforcement without performance degradation."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=[target_components[-1]],
+                ),
+            ]
         else:
             proposed = (
                 f"Enforce strict Zero-Trust network segmentation around {target_components[-1]}. "
@@ -252,36 +306,36 @@ def generate_mock_debater_output(
                 f"all hops, and place API Gateway behind a WAF with rate-limiting "
                 f"and token inspection."
             )
+            arguments = [
+                AgentArgument(
+                    claim=(
+                        "Unauthenticated internal service communication creates catastrophic "
+                        "lateral blast radius."
+                    ),
+                    evidence=(
+                        "NIST SP 800-207 mandates cryptographic identity verification for all "
+                        "internal RPCs."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=target_components,
+                ),
+                AgentArgument(
+                    claim=(
+                        "Database credentials must be rotated automatically with KMS "
+                        "envelope encryption."
+                    ),
+                    evidence=(
+                        "AWS Secrets Manager automated rotation prevents credential leakage "
+                        "from persistent volumes."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=[target_components[-1]],
+                ),
+            ]
         tradeoff = (
             "Sacrifice network throughput by ~8% and increase egress complexity "
             "to achieve zero-trust isolation."
         )
-        arguments = [
-            AgentArgument(
-                claim=(
-                    "Unauthenticated internal service communication creates catastrophic "
-                    "lateral blast radius."
-                ),
-                evidence=(
-                    "NIST SP 800-207 mandates cryptographic identity verification for all "
-                    "internal RPCs."
-                ),
-                confidence=Confidence.HIGH,
-                affected_components=target_components,
-            ),
-            AgentArgument(
-                claim=(
-                    "Database credentials must be rotated automatically with KMS "
-                    "envelope encryption."
-                ),
-                evidence=(
-                    "AWS Secrets Manager automated rotation prevents credential leakage "
-                    "from persistent volumes."
-                ),
-                confidence=Confidence.HIGH,
-                affected_components=[target_components[-1]],
-            ),
-        ]
         critiques = (
             [
                 CritiquePoint(
@@ -311,6 +365,32 @@ def generate_mock_debater_output(
                 f"with adaptive backpressure rate limiting at {target_components[0]}, guaranteeing "
                 f"graceful degradation under unforeseen flash traffic."
             )
+            arguments = [
+                AgentArgument(
+                    claim=(
+                        "Predictive autoscaling with queue-depth telemetry prevents cold-start "
+                        "cascading failures during flash sales."
+                    ),
+                    evidence=(
+                        "System design postmortems highlight predictive scaling eliminating "
+                        "99th percentile latency degradation."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=target_components[:2],
+                ),
+                AgentArgument(
+                    claim=(
+                        "Database read-write splitting with local replica sets eliminates "
+                        "primary IOPS bottlenecks."
+                    ),
+                    evidence=(
+                        "PostgreSQL read replica pools absorb 90% of analytic queries, keeping "
+                        "primary write latency under 5ms."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=[target_components[-1]],
+                ),
+            ]
         else:
             proposed = (
                 f"Introduce a distributed Redis/Memcached caching layer in front of "
@@ -318,35 +398,36 @@ def generate_mock_debater_output(
                 f"event-driven decoupling via Kafka or SQS between {target_components[0]} "
                 f"and downstream processing."
             )
+            arguments = [
+                AgentArgument(
+                    claim=(
+                        "Direct database writes under sudden traffic spikes cause connection "
+                        "pool starvation."
+                    ),
+                    evidence=(
+                        "System design benchmark demonstrates Redis cache absorbing 85% of read "
+                        "queries, preventing DB overload."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=[target_components[-1]],
+                ),
+                AgentArgument(
+                    claim=(
+                        "Asynchronous queueing buffers surges and guarantees "
+                        "at-least-once processing."
+                    ),
+                    evidence=(
+                        "Decoupled queue buffers spike traffic and shields backend workers "
+                        "from cascading brownouts."
+                    ),
+                    confidence=Confidence.HIGH,
+                    affected_components=target_components[:2],
+                ),
+            ]
         tradeoff = (
             "Accept eventual consistency and cache invalidation complexity to absorb "
             "10x traffic surges."
         )
-        arguments = [
-            AgentArgument(
-                claim=(
-                    "Direct database writes under sudden traffic spikes cause connection "
-                    "pool starvation."
-                ),
-                evidence=(
-                    "System design benchmark demonstrates Redis cache absorbing 85% of read "
-                    "queries, preventing DB overload."
-                ),
-                confidence=Confidence.HIGH,
-                affected_components=[target_components[-1]],
-            ),
-            AgentArgument(
-                claim=(
-                    "Asynchronous queueing buffers surges and guarantees at-least-once processing."
-                ),
-                evidence=(
-                    "Decoupled queue buffers spike traffic and shields backend workers "
-                    "from cascading brownouts."
-                ),
-                confidence=Confidence.HIGH,
-                affected_components=target_components[:2],
-            ),
-        ]
         critiques = (
             [
                 CritiquePoint(

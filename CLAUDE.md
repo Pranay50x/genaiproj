@@ -133,7 +133,7 @@ genaiproj/
 | **9** | The Judge Synthesis Node | ✅ **COMPLETE** |
 | **10** | API Endpoint Integration | ✅ **COMPLETE** |
 | **11** | Frontend Dashboard Scaffolding | ✅ **COMPLETE** |
-| 12 | Visualization & Polish | ⬜ Not started |
+| **12** | Visualization & Polish | ✅ **COMPLETE** |
 
 ---
 
@@ -158,8 +158,8 @@ Copy `backend/.env.example` to `backend/.env` and fill in:
 ```
 GROQ_API_KEY=       # Llama 3 debater agents
 GEMINI_API_KEY=     # Judge synthesis node
-CHROMA_HOST=        # ChromaDB host (default: localhost)
-CHROMA_PORT=        # ChromaDB port (default: 8001)
+CHROMA_HOST=        # ChromaDB host (default: localhost; Docker: chromadb)
+CHROMA_PORT=        # ChromaDB port (default: 8001; Docker internal: 8000)
 ENVIRONMENT=        # development | production
 ```
 
@@ -294,6 +294,28 @@ The following files were created:
 - `backend/tests/test_security_paranoid.py` — Unit tests for Security-Paranoid persona configuration (26 tests).
 - `backend/tests/test_scalability_realist.py` — Unit tests for Scalability-Realist persona configuration (28 tests).
 - `backend/tests/test_prompt_builder.py` — Unit tests for prompt construction and persona registry (29 tests).
+
+---
+
+## Phase 12 Deliverables (COMPLETE)
+
+The following files and components were created and finalized:
+- `frontend/src/components/TradeOffMatrix.tsx` — Enterprise-grade visualization of the Judge's Pareto Synthesis:
+  - Executive KPI summary cards (Total Decisions, Pareto Frontier %, Risk Distribution breakdown, Mitigation completion).
+  - Search & multi-dimensional filter bar (decision text search, risk severity pills, Pareto-only toggle).
+  - High-contrast decision impact table with FinOps cost tags and risk severity badges.
+  - Interactive engineering mitigations tracker with status toggles (`Pending` -> `In Progress` -> `Resolved`) and progress bar.
+  - Multi-format ADR export: Copy JSON, Copy Markdown Architecture Decision Record (ADR), and Download `.md` report.
+- `frontend/src/components/MermaidPreview.tsx` — Client-side interactive SVG Mermaid diagram visualizer with zoom in/out, pan reset, syntax error protection, and dark-mode styling.
+- `frontend/src/components/InputPanel.tsx` — Enhanced architectural workspace supporting Plain Text, Mermaid Source editor, Live SVG Preview, and Split View.
+- `backend/tests/test_e2e_integration.py` — Comprehensive end-to-end integration test suite (9 tests) passing complex architectural mutations:
+  - Monolith-to-microservices mutation (AST parsing & graph compilation).
+  - High-throughput serverless pipeline mutation (scoped analysis).
+  - FinTech zero-trust ledger mutation (Pareto dominance verification).
+  - Adversarial validation retry loop recovery & cycle caps termination.
+  - Full FastAPI synchronous (`/debate/run`) and SSE streaming (`/debate/stream`) route lifecycles.
+- `backend/main.py` — Updated application version to `1.0.0` and phase status to Phase 12.
+- `README.md` — Finalized enterprise-grade repository documentation detailing system architecture, theoretical foundations (Dung's Abstract Argumentation, Pareto Optimality, GraphRAG), local setup guide, and API specification.
 
 ---
 

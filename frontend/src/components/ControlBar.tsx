@@ -12,7 +12,6 @@
 "use client";
 
 import {
-  Play,
   RotateCcw,
   Square,
   SlidersHorizontal,
@@ -178,25 +177,25 @@ export default function ControlBar({
       </div>
 
       {/* Action Buttons Row */}
-      <div className="flex items-center justify-end gap-3 pt-2 border-t border-border/40">
+      <div className="flex items-center justify-end gap-3 pt-3 border-t border-border/40">
         <button
           type="button"
           onClick={onReset}
           disabled={isRunning}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border text-xs font-medium text-muted hover:text-foreground hover:bg-white/5 transition-all disabled:opacity-40 cursor-pointer"
+          className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl border border-border text-xs font-medium text-muted hover:text-foreground hover:bg-white/5 transition-all disabled:opacity-40 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          Reset
+          <span>Reset</span>
         </button>
 
         {isRunning ? (
           <button
             type="button"
             onClick={onCancel}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-agent-security/20 border border-agent-security/40 text-xs font-semibold text-agent-security hover:bg-agent-security/30 transition-all cursor-pointer shadow-lg shadow-agent-security/10"
+            className="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-agent-security/20 border border-agent-security/40 text-xs font-semibold text-agent-security hover:bg-agent-security/30 transition-all cursor-pointer shadow-lg shadow-agent-security/10"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
-            Stop Debate
+            <span>Stop Debate</span>
           </button>
         ) : (
           <button
@@ -204,16 +203,16 @@ export default function ControlBar({
             onClick={onStart}
             disabled={!canStart}
             className={`
-              flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-semibold text-white transition-all
+              h-10 inline-flex items-center justify-center gap-2 px-6 rounded-xl text-xs font-semibold text-white transition-all
               ${
                 canStart
-                  ? "bg-gradient-to-r from-accent to-[#9f85ff] hover:opacity-95 shadow-lg shadow-accent/25 hover:shadow-accent/40 cursor-pointer"
+                  ? "bg-gradient-to-r from-accent via-indigo-500 to-[#9f85ff] hover:opacity-95 shadow-lg shadow-accent/25 hover:shadow-accent/40 cursor-pointer"
                   : "bg-border-subtle text-muted border border-border cursor-not-allowed opacity-50"
               }
             `}
           >
             <Zap className="w-4 h-4 fill-current" />
-            Initiate Autonomous Debate
+            <span>Initiate Autonomous Debate</span>
           </button>
         )}
       </div>

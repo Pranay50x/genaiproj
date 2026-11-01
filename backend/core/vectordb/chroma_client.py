@@ -42,7 +42,7 @@ class ChromaConfig(BaseModel):
         description="ChromaDB server host. Reads from CHROMA_HOST env var.",
     )
     port: int = Field(
-        default_factory=lambda: int(os.environ.get("CHROMA_PORT", "8000")),
+        default_factory=lambda: int(os.environ.get("CHROMA_PORT", "8001")),
         description="ChromaDB server port. Reads from CHROMA_PORT env var.",
     )
     collection_name: str = Field(
@@ -159,6 +159,11 @@ class ChromaClientManager:
         """
         Lazily initialize and return the ChromaDB client.
 
+        Attempts to connect to the configured ChromaDB HTTP server.
+        If the server is unreachable (e.g., Docker is not running),
+        gracefully falls back to an ephemeral in-memory client so
+        local development is not blocked.
+
         Returns:
             The ChromaDB client (HTTP or ephemeral).
         """
@@ -169,11 +174,24 @@ class ChromaClientManager:
             self._client = chromadb.Client()
             print("[OK] ChromaDB ephemeral (in-memory) client initialized.")
         else:
-            self._client = chromadb.HttpClient(
-                host=self._config.host,
-                port=self._config.port,
-            )
-            print(f"[OK] ChromaDB HTTP client connected: {self._config.host}:{self._config.port}")
+            try:
+                http_client = chromadb.HttpClient(
+                    host=self._config.host,
+                    port=self._config.port,
+                )
+                http_client.heartbeat()
+                self._client = http_client
+                print(
+                    f"[OK] ChromaDB HTTP client connected: {self._config.host}:{self._config.port}"
+                )
+            except Exception as exc:
+                print(
+                    f"[WARN] ChromaDB HTTP server unreachable at "
+                    f"{self._config.host}:{self._config.port} ({exc}). "
+                    f"Falling back to ephemeral (in-memory) client."
+                )
+                self._client = chromadb.Client()
+                print("[OK] ChromaDB ephemeral (in-memory) fallback client initialized.")
 
         return self._client
 
