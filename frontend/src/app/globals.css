@@ -38,31 +38,30 @@
 
 /* ------- Dark-mode Root Variables ------- */
 :root {
-  --background: #06080d;
-  --foreground: #e8ecf4;
-  --surface: rgba(15, 20, 35, 0.8);
-  --surface-hover: rgba(25, 32, 55, 0.85);
-  --border-color: rgba(99, 120, 170, 0.18);
-  --border-subtle: rgba(99, 120, 170, 0.08);
-  --muted: #6b7a99;
-  --accent: #7c6bff;
-  --accent-glow: rgba(124, 107, 255, 0.25);
+  --background: #0b0d10;
+  --foreground: #f3f4f1;
+  --surface: #12161b;
+  --surface-hover: #181d23;
+  --border-color: #2a3139;
+  --border-subtle: #20262d;
+  --muted: #8b949e;
+  --accent: #d6f36b;
+  --accent-glow: rgba(214, 243, 107, 0.16);
 
-  /* Agent color system */
-  --agent-cost: #34d399;
-  --agent-security: #f87171;
-  --agent-scalability: #60a5fa;
-  --agent-judge: #fbbf24;
+  --agent-cost: #78d6a4;
+  --agent-security: #f08a83;
+  --agent-scalability: #83b9ef;
+  --agent-judge: #e8c477;
 
-  --agent-cost-glow: rgba(52, 211, 153, 0.3);
-  --agent-security-glow: rgba(248, 113, 113, 0.3);
-  --agent-scalability-glow: rgba(96, 165, 250, 0.3);
-  --agent-judge-glow: rgba(251, 191, 36, 0.3);
+  --agent-cost-glow: rgba(120, 214, 164, 0.22);
+  --agent-security-glow: rgba(240, 138, 131, 0.22);
+  --agent-scalability-glow: rgba(131, 185, 239, 0.22);
+  --agent-judge-glow: rgba(232, 196, 119, 0.22);
 
-  --agent-cost-bg: rgba(52, 211, 153, 0.08);
-  --agent-security-bg: rgba(248, 113, 113, 0.08);
-  --agent-scalability-bg: rgba(96, 165, 250, 0.08);
-  --agent-judge-bg: rgba(251, 191, 36, 0.08);
+  --agent-cost-bg: rgba(120, 214, 164, 0.09);
+  --agent-security-bg: rgba(240, 138, 131, 0.09);
+  --agent-scalability-bg: rgba(131, 185, 239, 0.09);
+  --agent-judge-bg: rgba(232, 196, 119, 0.09);
 }
 
 /* ------- Base Styles ------- */
@@ -93,18 +92,19 @@ body {
 /* ------- Glass Card Utility ------- */
 .glass-card {
   background: var(--surface);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
 }
 
 .glass-card-sm {
-  background: var(--surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
+  background: rgba(18, 22, 27, 0.94);
+  border-bottom: 1px solid var(--border-color);
+}
+
+::selection {
+  color: #0b0d10;
+  background: var(--accent);
 }
 
 /* ------- Glowing Agent Nodes ------- */

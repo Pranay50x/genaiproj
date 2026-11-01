@@ -14,35 +14,25 @@ interface HeaderProps {
 
 export default function Header({ isRunning }: HeaderProps) {
   return (
-    <header className="glass-card-sm px-6 py-4 flex items-center justify-between">
-      {/* Brand */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex items-center justify-center w-10 h-10 rounded-xl bg-accent/10 border border-accent/20">
-          <Zap className="w-5 h-5 text-accent" />
-          {isRunning && (
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-agent-cost animate-ping" />
-          )}
+    <header className="glass-card-sm px-4 py-3 md:px-8">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="relative flex size-8 items-center justify-center rounded-md bg-accent text-background">
+            <Zap className="size-4 fill-current" />
+            {isRunning && <span className="absolute -right-1 -top-1 size-2 rounded-full bg-agent-cost ring-2 ring-background" />}
+          </div>
+          <div className="flex items-baseline gap-2">
+            <h1 className="text-sm font-bold tracking-[0.18em] text-foreground">MACE</h1>
+            <span className="hidden text-xs text-muted sm:inline">Multi-Agent Consensus Engine</span>
+          </div>
         </div>
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            MACE
-          </h1>
-          <p className="text-xs text-muted leading-none">
-            Multi-Agent Consensus Engine
-          </p>
+        <div className="flex items-center gap-4 text-xs text-muted">
+          <span className="hidden items-center gap-2 md:flex"><span className="size-1.5 rounded-full bg-agent-cost" /> Live workspace</span>
+          <span className={isRunning ? "font-medium text-agent-cost" : "text-muted"}>
+            {isRunning ? "Debate running" : "Ready to review"}
+          </span>
+          <Activity className="size-3.5" />
         </div>
-      </div>
-
-      {/* Status */}
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <Activity className="w-4 h-4" />
-        <span>
-          {isRunning ? (
-            <span className="text-agent-cost font-medium">● Debate Running</span>
-          ) : (
-            "Ready"
-          )}
-        </span>
       </div>
     </header>
   );
