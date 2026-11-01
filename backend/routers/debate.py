@@ -486,18 +486,30 @@ async def _execute_debate_with_streaming(
 
             for k, v in node_update.items():
                 if k == "transcript" and isinstance(v, list):
-                    raw_cur_t = accumulated_state.get("transcript") or []
-                    existing_t = cast(list[dict[str, object]], raw_cur_t)
+                    raw_cur_t: object = accumulated_state.get("transcript")
+                    existing_t: list[dict[str, object]] = (
+                        cast(list[dict[str, object]], raw_cur_t)
+                        if isinstance(raw_cur_t, list)
+                        else []
+                    )
                     new_t = cast(list[dict[str, object]], v)
                     accumulated_state["transcript"] = merge_transcripts(existing_t, new_t)
                 elif k == "validations" and isinstance(v, list):
-                    raw_cur_v = accumulated_state.get("validations") or []
-                    existing_v = cast(list[dict[str, object]], raw_cur_v)
+                    raw_cur_v: object = accumulated_state.get("validations")
+                    existing_v: list[dict[str, object]] = (
+                        cast(list[dict[str, object]], raw_cur_v)
+                        if isinstance(raw_cur_v, list)
+                        else []
+                    )
                     new_v = cast(list[dict[str, object]], v)
                     accumulated_state["validations"] = merge_validations(existing_v, new_v)
                 elif k == "rag_context" and isinstance(v, list):
-                    raw_cur_r = accumulated_state.get("rag_context") or []
-                    existing_r = cast(list[dict[str, object]], raw_cur_r)
+                    raw_cur_r: object = accumulated_state.get("rag_context")
+                    existing_r: list[dict[str, object]] = (
+                        cast(list[dict[str, object]], raw_cur_r)
+                        if isinstance(raw_cur_r, list)
+                        else []
+                    )
                     new_r = cast(list[dict[str, object]], v)
                     accumulated_state["rag_context"] = merge_context_lists(existing_r, new_r)
                 else:
