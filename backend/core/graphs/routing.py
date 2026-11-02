@@ -20,6 +20,7 @@ Key components:
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, cast
 
 from langgraph.graph import END, START, StateGraph
@@ -81,6 +82,51 @@ CIRCULAR_LOGIC_THRESHOLD = 0.75
 # ---------------------------------------------------------------------------
 
 
+_CIRCULAR_STOP_WORDS = {
+    "a", "about", "above", "after", "again", "against", "all", "am", "an", "and",
+    "any", "are", "as", "at", "be", "because", "been", "before", "being", "below",
+    "between", "both", "but", "by", "could", "did", "do", "does", "doing", "down",
+    "during", "each", "few", "for", "from", "further", "had", "has", "have", "having",
+    "he", "her", "here", "hers", "herself", "him", "himself", "his", "how", "i", "if",
+    "in", "into", "is", "it", "its", "itself", "me", "more", "most", "my", "myself",
+    "no", "nor", "not", "of", "off", "on", "once", "only", "or", "other", "our",
+    "ours", "ourselves", "out", "over", "own", "same", "she", "should", "so", "some",
+    "such", "than", "that", "the", "their", "theirs", "them", "themselves", "then",
+    "there", "these", "they", "this", "those", "through", "to", "too", "under",
+    "until", "up", "very", "was", "we", "were", "what", "when", "where", "which",
+    "while", "who", "whom", "why", "with", "would", "you", "your", "yours",
+    "yourself", "yourselves",
+}
+
+_MARKDOWN_BOILERPLATE = {
+    "proposed", "architecture", "stance", "primary", "trade-off", "core",
+    "arguments", "evidence", "critique", "opponents", "concessions", "affected",
+    "round", "high", "medium", "low", "against", "re",
+}
+
+
+def extract_substantive_tokens(text: str) -> set[str]:
+    """Extract substantive words from debate content, filtering template headers and stopwords."""
+    tokens = re.findall(r"\b[a-z0-9_\-]{2,}\b", text.lower())
+    substantive = {
+        w
+        for w in tokens
+        if w not in _CIRCULAR_STOP_WORDS and w not in _MARKDOWN_BOILERPLATE and not w.isdigit()
+    }
+    return substantive if substantive else set(tokens)
+
+
+def compute_substantive_overlap(text_a: str, text_b: str) -> float:
+    """Compute Jaccard similarity focusing on substantive argument tokens."""
+    tokens_a = extract_substantive_tokens(text_a)
+    tokens_b = extract_substantive_tokens(text_b)
+    if not tokens_a or not tokens_b:
+        return 0.0
+    intersection = tokens_a & tokens_b
+    union = tokens_a | tokens_b
+    return len(intersection) / len(union) if union else 0.0
+
+
 def compute_word_overlap(text_a: str, text_b: str) -> float:
     """Compute Jaccard similarity between the word sets of two texts.
 
@@ -138,6 +184,7 @@ def _generate_replacement_message(
     mock_output = generate_mock_debater_output(
         agent_role=agent_id,
         round_number=round_number,
+        retry_count=retry_count,
     )
     content = format_debater_output_to_content(mock_output)
     raw_json_dict: dict[str, object] = dict(mock_output.model_dump())
@@ -249,7 +296,7 @@ class OutputValidator:
             prior_entries: Transcript entries from earlier rounds.
 
         Returns:
-            ``True`` if Jaccard word overlap with any same-agent prior
+            ``True`` if word overlap with any same-agent prior
             entry meets or exceeds ``circular_threshold``.
         """
         for entry in prior_entries:
@@ -258,8 +305,10 @@ class OutputValidator:
             prior_content = _entry_str(entry, "content")
             if not prior_content:
                 continue
-            overlap = compute_word_overlap(current_content, prior_content)
-            if overlap >= self._circular_threshold:
+            raw_overlap = compute_word_overlap(current_content, prior_content)
+            substantive_overlap = compute_substantive_overlap(current_content, prior_content)
+            # Use minimum of raw and substantive overlap to filter out boilerplate inflation
+            if min(raw_overlap, substantive_overlap) >= self._circular_threshold:
                 return True
         return False
 

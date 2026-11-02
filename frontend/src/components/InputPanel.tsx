@@ -29,6 +29,8 @@ export interface ExampleArchitecture {
   badge: string;
   format: InputFormat;
   content: string;
+  mermaidContent: string;
+  textContent: string;
 }
 
 export const EXAMPLE_ARCHITECTURES: ExampleArchitecture[] = [
@@ -49,6 +51,19 @@ export const EXAMPLE_ARCHITECTURES: ExampleArchitecture[] = [
     OrderSvc --> Kafka{Kafka Event Bus}
     Kafka --> NotifSvc[Notification Service]
     Kafka --> Analytics[ClickHouse Warehouse]`,
+    mermaidContent: `graph TD
+    Client[Web & Mobile Clients] --> Cloudflare[Cloudflare CDN & WAF]
+    Cloudflare --> APIGw[Kong API Gateway]
+    APIGw --> AuthSvc[Auth Service - Go]
+    APIGw --> OrderSvc[Order Service - Node.js]
+    APIGw --> ProductSvc[Product Catalog - Python]
+    OrderSvc --> OrderDB[(PostgreSQL Primary)]
+    ProductSvc --> ProductDB[(MongoDB ReplicaSet)]
+    ProductSvc --> Cache[(Redis Cluster)]
+    OrderSvc --> Kafka{Kafka Event Bus}
+    Kafka --> NotifSvc[Notification Service]
+    Kafka --> Analytics[ClickHouse Warehouse]`,
+    textContent: `A modern microservices e-commerce platform. Web and mobile clients route through Cloudflare CDN/WAF to a Kong API Gateway. Kong directs traffic to Auth Service (Go), Order Service (Node.js), and Product Catalog (Python). Data persistence uses PostgreSQL Primary for orders, MongoDB ReplicaSet for product catalog, and a Redis cluster for caching. Order service publishes to a Kafka event bus, which distributes events to Notification Service and a ClickHouse analytics warehouse.`,
   },
   {
     id: "serverless-pipeline",
@@ -56,6 +71,16 @@ export const EXAMPLE_ARCHITECTURES: ExampleArchitecture[] = [
     badge: "Text",
     format: "text",
     content: `An event-driven ingestion pipeline handling 50k events/sec. API Gateway ingests events and forwards directly to an AWS Kinesis data stream. AWS Lambda functions consume micro-batches from Kinesis and write raw JSON events into an S3 data lake. A second Lambda validates and transforms events, persisting state to DynamoDB with on-demand auto-scaling capacity. CloudWatch triggers SNS alerts on Dead Letter Queue (DLQ) spikes. Multi-region failover is coordinated via Route 53 latency routing.`,
+    mermaidContent: `flowchart TD
+    Client[50k Events/sec Stream] --> APIGw[AWS API Gateway]
+    APIGw --> Kinesis[AWS Kinesis Data Stream]
+    Kinesis --> LambdaRaw[Ingestion Lambda Micro-batches]
+    LambdaRaw --> S3[(AWS S3 Data Lake)]
+    Kinesis --> LambdaTransform[Validation & Transform Lambda]
+    LambdaTransform --> DynamoDB[(DynamoDB On-Demand)]
+    LambdaTransform -.-> DLQ[CloudWatch & SNS DLQ]
+    Route53[Route 53 Multi-Region] --> APIGw`,
+    textContent: `An event-driven ingestion pipeline handling 50k events/sec. API Gateway ingests events and forwards directly to an AWS Kinesis data stream. AWS Lambda functions consume micro-batches from Kinesis and write raw JSON events into an S3 data lake. A second Lambda validates and transforms events, persisting state to DynamoDB with on-demand auto-scaling capacity. CloudWatch triggers SNS alerts on Dead Letter Queue (DLQ) spikes. Multi-region failover is coordinated via Route 53 latency routing.`,
   },
   {
     id: "fintech-payment",
@@ -69,6 +94,14 @@ export const EXAMPLE_ARCHITECTURES: ExampleArchitecture[] = [
     PayService --> HSM[Cloud Hardware Security Module]
     PayService --> FraudQueue[RabbitMQ Priority Queue]
     FraudQueue --> FraudML[Real-time Fraud ML Model]`,
+    mermaidContent: `graph LR
+    User[Mobile App Client] --> Envoy[Envoy Edge Proxy with Mutual TLS]
+    Envoy --> PayService[Payment Processing Engine]
+    PayService --> LedgerDB[(CockroachDB Multi-Region)]
+    PayService --> HSM[Cloud Hardware Security Module]
+    PayService --> FraudQueue[RabbitMQ Priority Queue]
+    FraudQueue --> FraudML[Real-time Fraud ML Model]`,
+    textContent: `A high-assurance FinTech core ledger architecture. Mobile app clients connect to Envoy Edge Proxy with mutual TLS. Envoy forwards requests to the Payment Processing Engine, which commits double-entry transactions to a multi-region CockroachDB cluster. Cryptographic signing is secured via Cloud Hardware Security Modules (HSM). Asynchronous fraud detection is routed through RabbitMQ priority queues to real-time ML inference workers.`,
   },
 ];
 
@@ -82,6 +115,36 @@ export default function InputPanel({
   disabled = false,
 }: InputPanelProps) {
   const [mermaidView, setMermaidView] = useState<MermaidViewMode>("split");
+
+  // Handle format toggle with automatic translation for known presets
+  const handleFormatChange = (newFormat: InputFormat) => {
+    if (newFormat === format) return;
+    onFormatChange(newFormat);
+
+    // If current value matches a preset, seamlessly switch content to the other format
+    const matchingPreset = EXAMPLE_ARCHITECTURES.find(
+      (ex) =>
+        ex.content === value ||
+        ex.mermaidContent === value ||
+        ex.textContent === value
+    );
+
+    if (matchingPreset) {
+      if (newFormat === "mermaid") {
+        onChange(matchingPreset.mermaidContent);
+      } else {
+        onChange(matchingPreset.textContent);
+      }
+    }
+  };
+
+  const handleSelectPreset = (example: ExampleArchitecture) => {
+    if (format === "mermaid") {
+      onChange(example.mermaidContent);
+    } else {
+      onChange(example.textContent);
+    }
+  };
 
   // Detect if user typed Mermaid keywords while in text mode
   const seemsLikeMermaid = useMemo(() => {
@@ -103,7 +166,7 @@ export default function InputPanel({
         <div className="flex items-center rounded-xl bg-border-subtle/80 p-1 border border-border/60 shadow-inner">
           <button
             type="button"
-            onClick={() => onFormatChange("text")}
+            onClick={() => handleFormatChange("text")}
             disabled={disabled}
             className={`
               flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
@@ -120,7 +183,7 @@ export default function InputPanel({
           </button>
           <button
             type="button"
-            onClick={() => onFormatChange("mermaid")}
+            onClick={() => handleFormatChange("mermaid")}
             disabled={disabled}
             className={`
               flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
@@ -148,10 +211,7 @@ export default function InputPanel({
               key={example.id}
               type="button"
               disabled={disabled}
-              onClick={() => {
-                onFormatChange(example.format);
-                onChange(example.content);
-              }}
+              onClick={() => handleSelectPreset(example)}
               className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-surface-hover/80 border border-border/80 text-foreground hover:border-accent/50 hover:bg-accent/10 hover:text-accent transition-all disabled:opacity-50 cursor-pointer shadow-sm"
             >
               {example.name}
@@ -169,7 +229,7 @@ export default function InputPanel({
           </span>
           <button
             type="button"
-            onClick={() => onFormatChange("mermaid")}
+            onClick={() => handleFormatChange("mermaid")}
             className="text-xs font-semibold text-accent underline hover:text-accent/80 ml-2 cursor-pointer"
           >
             Switch to Mermaid
