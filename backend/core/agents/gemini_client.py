@@ -32,8 +32,8 @@ from models.agent_output import (
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GEMINI_MODEL = "gemini-1.5-pro"
-FALLBACK_GEMINI_MODEL = "gemini-1.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+FALLBACK_GEMINI_MODEL = "gemini-2.5-pro"
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -51,7 +51,7 @@ class GeminiConfig(BaseModel):
     )
     model: str = Field(
         default=DEFAULT_GEMINI_MODEL,
-        description="Gemini model ID (default: gemini-1.5-pro).",
+        description="Gemini model ID (default: gemini-2.5-flash).",
     )
     temperature: float = Field(
         default=0.1,
@@ -78,6 +78,14 @@ class GeminiConfig(BaseModel):
     @classmethod
     def from_env(cls) -> GeminiConfig:
         """Create a GeminiConfig instance reading from environment variables."""
+        if not os.getenv("GEMINI_API_KEY"):
+            try:
+                from dotenv import load_dotenv
+
+                load_dotenv()
+            except ImportError:
+                pass
+
         api_key = os.getenv("GEMINI_API_KEY")
         model = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
         mock_env = os.getenv("MOCK_LLM", "").lower() in ("true", "1", "yes")

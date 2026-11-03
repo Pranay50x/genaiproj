@@ -6,12 +6,16 @@ FastAPI Application Entrypoint
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers.debate import router as debate_router
 from routers.parsing import router as parsing_router
 from routers.retrieval import router as retrieval_router
+
+# Load .env variables before any other logic
+load_dotenv()
 
 
 @asynccontextmanager

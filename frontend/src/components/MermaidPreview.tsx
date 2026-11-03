@@ -14,62 +14,144 @@ interface MermaidPreviewProps {
   chart: string;
 }
 
+const MERMAID_DIAGRAM_PREFIXES = [
+  "graph",
+  "flowchart",
+  "sequencediagram",
+  "classdiagram",
+  "statediagram",
+  "erdiagram",
+  "gantt",
+  "pie",
+  "gitgraph",
+  "c4context",
+  "c4container",
+  "c4component",
+  "c4dynamic",
+  "c4deployment",
+  "mindmap",
+  "timeline",
+  "quadrantchart",
+  "sankey-beta",
+  "xychart-beta",
+  "block-beta",
+  "architecture-beta",
+  "packet-beta",
+  "kanban",
+  "zenuml",
+  "journey",
+];
+
+function isLikelyMermaidDiagram(text: string): boolean {
+  const clean = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("%%"))
+    .join(" ")
+    .toLowerCase();
+  return MERMAID_DIAGRAM_PREFIXES.some((prefix) => clean.startsWith(prefix));
+}
+
+let idCounter = 0;
+let isMermaidInitialized = false;
+
+function initMermaid(mermaid: typeof import("mermaid").default) {
+  if (isMermaidInitialized) return;
+  mermaid.initialize({
+    startOnLoad: false,
+    suppressErrorRendering: true,
+    theme: "dark",
+    securityLevel: "loose",
+    themeVariables: {
+      darkMode: true,
+      background: "transparent",
+      mainBkg: "#0f1423",
+      nodeBorder: "#7c6bff",
+      clusterBkg: "#0b0f19",
+      clusterBorder: "rgba(99, 120, 170, 0.3)",
+      lineColor: "#60a5fa",
+      textColor: "#e8ecf4",
+      fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
+      primaryColor: "#7c6bff",
+      primaryTextColor: "#ffffff",
+      primaryBorderColor: "#7c6bff",
+      secondaryColor: "#34d399",
+      tertiaryColor: "#f87171",
+    },
+  });
+  isMermaidInitialized = true;
+}
+
 export default function MermaidPreview({ chart }: MermaidPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [svgContent, setSvgContent] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState<number>(1);
   const [isRendered, setIsRendered] = useState<boolean>(false);
+  const renderSeqRef = useRef<number>(0);
 
   useEffect(() => {
+    const currentSeq = ++renderSeqRef.current;
     let isMounted = true;
 
     async function renderChart() {
-      if (!chart || !chart.trim()) {
-        setSvgContent("");
-        setError(null);
-        setIsRendered(false);
+      const trimmed = (chart || "").trim();
+
+      if (!trimmed) {
+        if (isMounted && renderSeqRef.current === currentSeq) {
+          setSvgContent("");
+          setError(null);
+          setIsRendered(false);
+        }
         return;
       }
 
+      // Check if text starts with a valid Mermaid diagram declaration
+      if (!isLikelyMermaidDiagram(trimmed)) {
+        if (isMounted && renderSeqRef.current === currentSeq) {
+          setError(
+            "No Mermaid diagram header detected (e.g., 'graph TD', 'flowchart LR'). " +
+            "If your architecture description is in English prose, switch to the 'Plain Text' tab above."
+          );
+          setSvgContent("");
+          setIsRendered(false);
+        }
+        return;
+      }
+
+      const renderId = `mermaid-chart-${++idCounter}`;
+
       try {
         const mermaid = (await import("mermaid")).default;
-        mermaid.initialize({
-          startOnLoad: false,
-          theme: "dark",
-          securityLevel: "loose",
-          themeVariables: {
-            darkMode: true,
-            background: "transparent",
-            mainBkg: "#0f1423",
-            nodeBorder: "#7c6bff",
-            clusterBkg: "#0b0f19",
-            clusterBorder: "rgba(99, 120, 170, 0.3)",
-            lineColor: "#60a5fa",
-            textColor: "#e8ecf4",
-            fontFamily: "var(--font-geist-sans), system-ui, sans-serif",
-            primaryColor: "#7c6bff",
-            primaryTextColor: "#ffffff",
-            primaryBorderColor: "#7c6bff",
-            secondaryColor: "#34d399",
-            tertiaryColor: "#f87171",
-          },
-        });
+        initMermaid(mermaid);
 
-        const id = `mermaid-svg-${Date.now()}`;
-        const { svg } = await mermaid.render(id, chart);
+        // mermaid.render will compile the SVG and throw if syntax is invalid
+        const { svg } = await mermaid.render(renderId, trimmed);
 
-        if (isMounted) {
+        // Only commit if this render is still the latest one and component is mounted
+        if (isMounted && renderSeqRef.current === currentSeq) {
           setSvgContent(svg);
           setError(null);
           setIsRendered(true);
         }
       } catch (err: unknown) {
-        if (isMounted) {
-          const message = err instanceof Error ? err.message : String(err);
-          // Strip noisy mermaid internal stack traces
-          const cleanMessage = message.split("\n")[0] || "Invalid Mermaid syntax";
-          setError(cleanMessage);
+        // Clean up only our own specific temporary container if mermaid left it behind on error
+        if (typeof document !== "undefined") {
+          const tempEl = document.getElementById(`d${renderId}`);
+          if (tempEl && tempEl.parentNode) {
+            tempEl.parentNode.removeChild(tempEl);
+          }
+        }
+
+        if (isMounted && renderSeqRef.current === currentSeq) {
+          const rawMessage = err instanceof Error ? err.message : String(err);
+          const firstLine = rawMessage.split("\n")[0] || "Invalid Mermaid syntax";
+          const userFriendlyMessage =
+            firstLine.includes("firstChild") || firstLine.includes("Cannot read properties of null")
+              ? "Unable to compile diagram syntax. Please check node declarations, arrows, or brackets."
+              : firstLine;
+
+          setError(userFriendlyMessage);
           setSvgContent("");
           setIsRendered(false);
         }

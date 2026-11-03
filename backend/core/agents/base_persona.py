@@ -316,10 +316,17 @@ class PromptBuilder:
 
         if has_history:
             lines.append(
-                "  5. You MUST critique at least one opponent's argument from the prior round."
+                f"  5. EVOLVE YOUR ARGUMENTS: In Round {round_number}, you MUST NOT repeat your "
+                "prior claims or stance verbatim. Advance your architectural position, introduce "
+                "new evidence, address counter-arguments raised by opponents, and refine "
+                "trade-offs. Circular arguments that repeat previous rounds will be rejected "
+                "by the validation engine."
             )
             lines.append(
-                "  6. Concede points where the opponent's argument is objectively stronger."
+                "  6. You MUST critique at least one opponent's argument from the prior round."
+            )
+            lines.append(
+                "  7. Concede points where the opponent's argument is objectively stronger."
             )
         else:
             lines.append(

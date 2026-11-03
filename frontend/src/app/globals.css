@@ -195,3 +195,26 @@ body {
     radial-gradient(ellipse 60% 50% at 80% 80%, rgba(52, 211, 153, 0.04), transparent),
     radial-gradient(ellipse 50% 40% at 50% 50%, rgba(96, 165, 250, 0.03), transparent);
 }
+
+/* ------- Transcript Prose (ReactMarkdown output) ------- */
+.prose-transcript {
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.prose-transcript > *:first-child {
+  margin-top: 0;
+}
+
+.prose-transcript > *:last-child {
+  margin-bottom: 0;
+}
+
+.prose-transcript p {
+  margin-bottom: 0.35em;
+}
+
+.prose-transcript p:last-child {
+  margin-bottom: 0;
+}
