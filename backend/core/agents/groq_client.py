@@ -15,6 +15,7 @@ Key components:
 
 from __future__ import annotations
 
+import ast
 import json
 import logging
 import os
@@ -124,6 +125,103 @@ class GroqConfig(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+def balance_json(s: str) -> str:
+    """
+    Balance unclosed braces, brackets, and quotes in truncated JSON strings.
+
+    Traverses the input string tracking string literal state and nesting
+    delimiters, appends missing closing quotes, and unwinds remaining open
+    braces or brackets.
+    """
+    in_string = False
+    escape = False
+    stack: list[str] = []
+
+    for ch in s:
+        if escape:
+            escape = False
+            continue
+        if ch == "\\":
+            if in_string:
+                escape = True
+            continue
+        if ch == '"':
+            in_string = not in_string
+            continue
+        if not in_string:
+            if ch in "{[":
+                stack.append(ch)
+            elif ch in "}]":
+                if stack:
+                    top = stack[-1]
+                    if (top == "{" and ch == "}") or (top == "[" and ch == "]"):
+                        stack.pop()
+
+    res = s
+    if in_string:
+        res += '"'
+    res = res.rstrip()
+    if res.endswith(","):
+        res = res[:-1]
+    while stack:
+        opener = stack.pop()
+        res += "}" if opener == "{" else "]"
+    return res
+
+
+def repair_json_string(text: str) -> str:
+    """
+    Repair common JSON syntax flaws produced by LLMs.
+
+    Fixes:
+      - Python boolean / None literals (True -> true, False -> false, None -> null)
+      - Unescaped internal quotes inside string properties
+      - Missing commas between adjacent objects/arrays in lists (`} {` -> `}, {`)
+      - Missing commas between string elements in lists (`"a" "b"` -> `"a", "b"`)
+      - Missing commas between key-value pairs (`"val" "key":` -> `"val", "key":`)
+      - Trailing commas before closing brackets or braces (`, }` -> `}`)
+    """
+    t = text
+
+    # 1. Python literals to JSON literals
+    t = re.sub(r"\bTrue\b", "true", t)
+    t = re.sub(r"\bFalse\b", "false", t)
+    t = re.sub(r"\bNone\b", "null", t)
+
+    # 2. Fix unescaped internal quotes on single-line string properties
+    cleaned_lines: list[str] = []
+    for line in t.splitlines():
+        m = re.match(r'^(\s*(?:"[a-zA-Z0-9_\-.]+"\s*:\s*)?")(.*)("[,\s]*)$', line)
+        if m:
+            prefix, body, suffix = m.groups()
+            fixed_body = re.sub(r'(?<!\\)"', r"\"", body)
+            cleaned_lines.append(prefix + fixed_body + suffix)
+        else:
+            cleaned_lines.append(line)
+    t = "\n".join(cleaned_lines)
+
+    # 3. Missing commas between array items
+    t = re.sub(r"(\})\s*\n\s*(\{)", r"\1,\n\2", t)
+    t = re.sub(r"(\])\s*\n\s*(\[)", r"\1,\n\2", t)
+    t = re.sub(r"(\})\s*\n\s*(\[)", r"\1,\n\2", t)
+    t = re.sub(r"(\])\s*\n\s*(\{)", r"\1,\n\2", t)
+
+    # Missing commas between string array items: "item 1"\n"item 2"
+    t = re.sub(r'("(?:\\[\s\S]|[^"\\])*")\s*\n\s*("(?:\\[\s\S]|[^"\\])*")', r"\1,\n\2", t)
+
+    # 4. Missing commas between key-value pairs (value followed by next key)
+    t = re.sub(
+        r'((?:true|false|null|-?\d+(?:\.\d+)?|"(?:\\[\s\S]|[^"\\])*"|\}|\]))\s*\n\s*("[a-zA-Z0-9_\-.]+"\s*:)',
+        r"\1,\n\2",
+        t,
+    )
+
+    # 5. Trailing commas before } or ]
+    t = re.sub(r",\s*([\]\}])", r"\1", t)
+
+    return t
+
+
 def clean_and_parse_json(raw_text: str) -> dict[str, Any]:
     """
     Extract and parse JSON from an LLM response string.
@@ -132,6 +230,7 @@ def clean_and_parse_json(raw_text: str) -> dict[str, Any]:
       1. Plain JSON string.
       2. Markdown code fences (```json ... ``` or ``` ... ```).
       3. Surrounding preamble or conversational commentary.
+      4. Missing commas, trailing commas, unescaped quotes, or truncated structures.
 
     Args:
         raw_text: Raw output string from LLM.
@@ -140,19 +239,19 @@ def clean_and_parse_json(raw_text: str) -> dict[str, Any]:
         Parsed JSON dictionary.
 
     Raises:
-        ValueError: If no valid JSON object could be extracted.
+        ValueError: If no valid JSON object could be extracted or repaired.
     """
     text = raw_text.strip()
 
     # 1. Strip markdown fences if present
-    fence_pattern = re.compile(r"^```(?:json)?\s*\n?(.*?)\n?```$", re.DOTALL | re.IGNORECASE)
+    fence_pattern = re.compile(r"```(?:json)?\s*\n?(.*?)\n?```", re.DOTALL | re.IGNORECASE)
     match = fence_pattern.search(text)
     if match:
         text = match.group(1).strip()
 
-    # 2. Try direct JSON parse
+    # 2. Try direct JSON parse (fast path)
     try:
-        parsed: object = json.loads(text)
+        parsed: object = json.loads(text, strict=False)
         if isinstance(parsed, dict):
             return cast(dict[str, Any], parsed)
     except json.JSONDecodeError:
@@ -161,14 +260,65 @@ def clean_and_parse_json(raw_text: str) -> dict[str, Any]:
     # 3. Locate outermost JSON object boundaries { ... }
     first_brace = text.find("{")
     last_brace = text.rfind("}")
-    if first_brace != -1 and last_brace != -1 and last_brace > first_brace:
-        candidate = text[first_brace : last_brace + 1].strip()
+
+    if first_brace != -1:
+        if last_brace != -1 and last_brace > first_brace:
+            candidate = text[first_brace : last_brace + 1].strip()
+        else:
+            candidate = text[first_brace:].strip()
+
+        # Attempt A: Direct substring parse
         try:
-            parsed = json.loads(candidate)
+            parsed = json.loads(candidate, strict=False)
             if isinstance(parsed, dict):
                 return cast(dict[str, Any], parsed)
+        except json.JSONDecodeError:
+            pass
+
+        # Attempt B: Syntax-repaired candidate
+        repaired = repair_json_string(candidate)
+        try:
+            parsed = json.loads(repaired, strict=False)
+            if isinstance(parsed, dict):
+                return cast(dict[str, Any], parsed)
+        except json.JSONDecodeError:
+            pass
+
+        # Attempt C: Balanced repaired candidate
+        balanced = balance_json(repaired)
+        try:
+            parsed = json.loads(balanced, strict=False)
+            if isinstance(parsed, dict):
+                return cast(dict[str, Any], parsed)
+        except json.JSONDecodeError:
+            pass
+
+        # Attempt D: Balanced original candidate followed by repair
+        balanced_orig = balance_json(candidate)
+        repaired_balanced = repair_json_string(balanced_orig)
+        try:
+            parsed = json.loads(repaired_balanced, strict=False)
+            if isinstance(parsed, dict):
+                return cast(dict[str, Any], parsed)
+        except json.JSONDecodeError:
+            pass
+
+        # Attempt E: Safe literal eval fallback for Python dictionary syntax
+        try:
+            literal_val: object = ast.literal_eval(candidate)
+            if isinstance(literal_val, dict):
+                return cast(dict[str, Any], literal_val)
+        except (ValueError, SyntaxError, MemoryError):
+            pass
+
+        # If all repairs fail, capture original decode error context
+        try:
+            json.loads(candidate, strict=False)
         except json.JSONDecodeError as err:
-            msg = f"Failed to parse extracted JSON substring: {err}. Raw text: {raw_text[:200]}"
+            msg = (
+                f"Failed to parse extracted JSON substring after repair attempts: {err}. "
+                f"Raw text: {raw_text[:200]}"
+            )
             raise ValueError(msg) from err
 
     msg = f"No valid JSON object found in response text: {raw_text[:200]}"

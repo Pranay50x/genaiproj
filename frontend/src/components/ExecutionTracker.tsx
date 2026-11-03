@@ -48,7 +48,7 @@ export default function ExecutionTracker({ state }: ExecutionTrackerProps) {
       {state.phase !== "idle" && (
         <div className="w-full h-2 rounded-full bg-border-subtle/80 p-0.5 border border-border/40 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-accent via-indigo-400 to-emerald-400 transition-all duration-500 ease-out"
+            className="h-full rounded-full bg-gradient-to-r from-accent via-amber-400 to-emerald-400 transition-all duration-500 ease-out"
             style={{
               width: isCompleted
                 ? "100%"

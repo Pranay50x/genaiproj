@@ -11,8 +11,8 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef } from "react";
-import ReactMarkdown from "react-markdown";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { marked } from "marked";
 import {
   MessageSquare,
   DollarSign,
@@ -87,44 +87,24 @@ function stripEmojis(text: string): string {
 }
 
 /**
- * Custom renderers for ReactMarkdown to match the transcript design system.
+ * Markdown renderer using marked for transcript output.
  */
-const markdownComponents = {
-  p: (props: ComponentPropsWithoutRef<"p">) => (
-    <p className="text-foreground/90 leading-relaxed mb-2 last:mb-0" {...props} />
-  ),
-  strong: (props: ComponentPropsWithoutRef<"strong">) => (
-    <strong className="font-semibold text-foreground" {...props} />
-  ),
-  em: (props: ComponentPropsWithoutRef<"em">) => (
-    <em className="italic text-foreground/80" {...props} />
-  ),
-  ul: (props: ComponentPropsWithoutRef<"ul">) => (
-    <ul className="list-disc list-inside space-y-1 ml-1 mb-2 last:mb-0" {...props} />
-  ),
-  ol: (props: ComponentPropsWithoutRef<"ol">) => (
-    <ol className="list-decimal list-inside space-y-1 ml-1 mb-2 last:mb-0" {...props} />
-  ),
-  li: (props: ComponentPropsWithoutRef<"li">) => (
-    <li className="text-foreground/90 leading-relaxed" {...props} />
-  ),
-  h1: (props: ComponentPropsWithoutRef<"h1">) => (
-    <h1 className="text-sm font-bold text-foreground mt-3 mb-1.5 first:mt-0" {...props} />
-  ),
-  h2: (props: ComponentPropsWithoutRef<"h2">) => (
-    <h2 className="text-[13px] font-bold text-foreground mt-3 mb-1.5 first:mt-0" {...props} />
-  ),
-  h3: (props: ComponentPropsWithoutRef<"h3">) => (
-    <h3 className="text-xs font-semibold text-foreground mt-2 mb-1 first:mt-0" {...props} />
-  ),
-  code: (props: ComponentPropsWithoutRef<"code">) => (
-    <code className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-border-subtle text-accent" {...props} />
-  ),
-  blockquote: (props: ComponentPropsWithoutRef<"blockquote">) => (
-    <blockquote className="border-l-2 border-accent/40 pl-3 my-2 text-foreground/70 italic" {...props} />
-  ),
-  hr: () => <hr className="border-border/40 my-3" />,
-};
+function MarkdownContent({ content }: { content: string }) {
+  const html = useMemo(() => {
+    try {
+      return marked.parse(content, { async: false }) as string;
+    } catch {
+      return content;
+    }
+  }, [content]);
+
+  return (
+    <div
+      className="prose-transcript text-foreground/90 leading-relaxed"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
 
 export default function TranscriptFeed({ entries, isRunning }: TranscriptFeedProps) {
   const [activeFilter, setActiveFilter] = useState<string>("all");
@@ -358,10 +338,8 @@ function StructuredEntryContent({ content }: { content: string }) {
 
   if (!parsed) {
     return (
-      <div className="text-xs leading-relaxed font-sans font-normal prose-transcript">
-        <ReactMarkdown components={markdownComponents}>
-          {cleanContent}
-        </ReactMarkdown>
+      <div className="text-xs leading-relaxed font-sans font-normal">
+        <MarkdownContent content={cleanContent} />
       </div>
     );
   }
@@ -388,8 +366,8 @@ function StructuredEntryContent({ content }: { content: string }) {
           <span className="text-[11px] font-semibold text-muted uppercase tracking-wider block mb-1">
             Proposed Architecture
           </span>
-          <div className="text-foreground leading-relaxed prose-transcript">
-            <ReactMarkdown components={markdownComponents}>{proposed}</ReactMarkdown>
+          <div className="text-foreground leading-relaxed">
+            <MarkdownContent content={proposed} />
           </div>
         </div>
       )}
@@ -399,8 +377,8 @@ function StructuredEntryContent({ content }: { content: string }) {
           <span className="text-[11px] font-semibold text-agent-judge uppercase tracking-wider block mb-1">
             Primary Trade-Off
           </span>
-          <div className="text-foreground/90 leading-relaxed prose-transcript">
-            <ReactMarkdown components={markdownComponents}>{tradeoff}</ReactMarkdown>
+          <div className="text-foreground/90 leading-relaxed">
+            <MarkdownContent content={tradeoff} />
           </div>
         </div>
       )}
@@ -417,8 +395,8 @@ function StructuredEntryContent({ content }: { content: string }) {
                 className="p-2.5 rounded-lg bg-black/40 border border-border/40 space-y-1"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-medium text-foreground text-xs leading-snug flex-1 prose-transcript">
-                    <ReactMarkdown components={markdownComponents}>{stripEmojis(String(arg.claim || ""))}</ReactMarkdown>
+                  <div className="font-medium text-foreground text-xs leading-snug flex-1">
+                    <MarkdownContent content={stripEmojis(String(arg.claim || ""))} />
                   </div>
                   {arg.confidence && (
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-border-subtle text-muted shrink-0">
@@ -427,9 +405,9 @@ function StructuredEntryContent({ content }: { content: string }) {
                   )}
                 </div>
                 {arg.evidence && (
-                  <div className="text-[11px] text-muted pl-3 border-l-2 border-border prose-transcript">
+                  <div className="text-[11px] text-muted pl-3 border-l-2 border-border">
                     <span className="font-medium text-muted/80">Evidence:</span>{" "}
-                    <ReactMarkdown components={markdownComponents}>{stripEmojis(String(arg.evidence))}</ReactMarkdown>
+                    <MarkdownContent content={stripEmojis(String(arg.evidence))} />
                   </div>
                 )}
               </div>
@@ -456,8 +434,8 @@ function StructuredEntryContent({ content }: { content: string }) {
                   &quot;{c.target_claim_summary}&quot;
                 </div>
               )}
-              <div className="text-foreground/90 mt-1 prose-transcript">
-                <ReactMarkdown components={markdownComponents}>{stripEmojis(String(c.rebuttal || ""))}</ReactMarkdown>
+              <div className="text-foreground/90 mt-1">
+                <MarkdownContent content={stripEmojis(String(c.rebuttal || ""))} />
               </div>
             </div>
           ))}
