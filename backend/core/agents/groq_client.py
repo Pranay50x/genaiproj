@@ -213,17 +213,27 @@ def generate_mock_debater_output(
                 f"clusters with Aurora Serverless v2 for {target_components[-1]} to reduce "
                 f"idle spend by ~45%{retry_suffix}."
             )
-            tradeoff = "Accept cold-start latency spikes of 50-150ms in exchange for zero idle compute cost."
+            tradeoff = (
+                "Accept cold-start latency spikes of 50-150ms in exchange for "
+                "zero idle compute cost."
+            )
             arguments = [
                 AgentArgument(
                     claim="Serverless auto-scaling eliminates idle over-provisioning spend.",
-                    evidence="AWS Well-Architected Cost Pillar indicates up to 55% savings using autoscaled compute.",
+                    evidence=(
+                        "AWS Well-Architected Cost Pillar indicates up to 55% savings using "
+                        "autoscaled compute."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
                 AgentArgument(
-                    claim="Managed database storage tiering reduces persistent storage unit costs.",
-                    evidence="Aurora Serverless auto-scales down to 0.5 ACU during off-peak windows.",
+                    claim=(
+                        "Managed database storage tiering reduces persistent storage unit costs."
+                    ),
+                    evidence=(
+                        "Aurora Serverless auto-scales down to 0.5 ACU during off-peak windows."
+                    ),
                     confidence=Confidence.MEDIUM,
                     affected_components=[target_components[-1]],
                 ),
@@ -233,19 +243,32 @@ def generate_mock_debater_output(
         elif round_number == 2:
             proposed = (
                 f"Migrate container workloads to AWS Graviton (ARM64) instances and implement "
-                f"scheduled scale-to-zero policies across non-critical services in {target_components[0]}{retry_suffix}."
+                f"scheduled scale-to-zero policies across non-critical services in "
+                f"{target_components[0]}{retry_suffix}."
             )
-            tradeoff = "Invest initial engineering effort in ARM cross-compilation for recurring monthly savings."
+            tradeoff = (
+                "Invest initial engineering effort in ARM cross-compilation for recurring "
+                "monthly savings."
+            )
             arguments = [
                 AgentArgument(
                     claim="Graviton ARM processors provide 40% better price-performance ratio.",
-                    evidence="AWS Compute Optimizer benchmarks show 20-40% lower cost per transaction on ARM64.",
+                    evidence=(
+                        "AWS Compute Optimizer benchmarks show 20-40% lower cost per transaction "
+                        "on ARM64."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
                 AgentArgument(
-                    claim="Automated off-hours resource scheduling prevents non-production cloud spend bleed.",
-                    evidence="AWS Instance Scheduler cuts non-production compute costs by 65% during off-peak hours.",
+                    claim=(
+                        "Automated off-hours resource scheduling prevents non-production cloud "
+                        "spend bleed."
+                    ),
+                    evidence=(
+                        "AWS Instance Scheduler cuts non-production compute costs by 65% during "
+                        "off-peak hours."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[0]],
                 ),
@@ -254,26 +277,46 @@ def generate_mock_debater_output(
                 CritiquePoint(
                     target_agent="security_paranoid",
                     target_claim_summary="Mandatory dedicated HSMs and per-hop TLS inspection.",
-                    rebuttal="Hardware security modules introduce $2,400/mo overhead that is disproportionate for standard web tiers.",
+                    rebuttal=(
+                        "Hardware security modules introduce $2,400/mo overhead that is "
+                        "disproportionate for standard web tiers."
+                    ),
                 )
             ]
-            concessions = ["Enforcing TLS 1.3 at the API Gateway boundary is cost-neutral and acceptable."]
+            concessions = [
+                "Enforcing TLS 1.3 at the API Gateway boundary is cost-neutral and acceptable."
+            ]
         elif round_number == 3:
             proposed = (
-                f"Implement automated lifecycle transitions to Amazon S3 Glacier Instant Retrieval for cold assets "
-                f"and introduce Spot instances for asynchronous worker fleets around {target_components[-1]}{retry_suffix}."
+                f"Implement automated lifecycle transitions to Amazon S3 Glacier Instant "
+                f"Retrieval for cold assets and introduce Spot instances for asynchronous "
+                f"worker fleets around {target_components[-1]}{retry_suffix}."
             )
-            tradeoff = "Tolerate occasional Spot instance interruptions with stateless replay queues."
+            tradeoff = (
+                "Tolerate occasional Spot instance interruptions with stateless replay queues."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Automated object storage lifecycle transitions reduce cold data retention costs by 70%.",
-                    evidence="S3 Glacier Instant Retrieval tiering cuts long-term archive storage spend significantly.",
+                    claim=(
+                        "Automated object storage lifecycle transitions reduce cold data "
+                        "retention costs by 70%."
+                    ),
+                    evidence=(
+                        "S3 Glacier Instant Retrieval tiering cuts long-term archive storage spend "
+                        "significantly."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
                 AgentArgument(
-                    claim="Spot worker fleets handle batch processing at an 80% discount over On-Demand pricing.",
-                    evidence="AWS EC2 Spot Advisor shows sub-5% interruption rates for stateless workers using diversified pools.",
+                    claim=(
+                        "Spot worker fleets handle batch processing at an 80% discount over "
+                        "On-Demand pricing."
+                    ),
+                    evidence=(
+                        "AWS EC2 Spot Advisor shows sub-5% interruption rates for stateless "
+                        "workers using diversified pools."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
@@ -282,26 +325,48 @@ def generate_mock_debater_output(
                 CritiquePoint(
                     target_agent="scalability_realist",
                     target_claim_summary="Over-provisioned multi-region database read replicas.",
-                    rebuttal="Multi-region active-active replicas triple egress data transfer costs without delivering proportional end-user value.",
+                    rebuttal=(
+                        "Multi-region active-active replicas triple egress data transfer costs "
+                        "without delivering proportional end-user value."
+                    ),
                 )
             ]
-            concessions = ["Deploying an in-memory Redis cache is cost-justified by saving 80% of database IOPS charges."]
+            concessions = [
+                "Deploying an in-memory Redis cache is cost-justified by saving 80% of database "
+                "IOPS charges."
+            ]
         else:  # Round 4+
             proposed = (
-                f"Finalize FinOps cost governance via 1-year Savings Plans commitments for base capacity "
-                f"and consolidate shared ingress NAT gateways across {target_components[0]} and {target_components[-1]}{retry_suffix}."
+                f"Finalize FinOps cost governance via 1-year Savings Plans commitments for base "
+                f"capacity and consolidate shared ingress NAT gateways across "
+                f"{target_components[0]} and {target_components[-1]}{retry_suffix}."
             )
-            tradeoff = "Commit capital to 12-month baseline usage in exchange for guaranteed 32% billing reductions."
+            tradeoff = (
+                "Commit capital to 12-month baseline usage in exchange for guaranteed 32% "
+                "billing reductions."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Consolidated NAT gateway topology eliminates redundant multi-AZ egress processing charges.",
-                    evidence="VPC Endpoint and centralized egress routing reduces inter-AZ cross-talk costs by 45%.",
+                    claim=(
+                        "Consolidated NAT gateway topology eliminates redundant multi-AZ egress "
+                        "processing charges."
+                    ),
+                    evidence=(
+                        "VPC Endpoint and centralized egress routing reduces inter-AZ "
+                        "cross-talk costs by 45%."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[0]],
                 ),
                 AgentArgument(
-                    claim="Compute Savings Plans secure predictable unit pricing without restricting architecture agility.",
-                    evidence="AWS Cost Explorer historical models demonstrate 32% bottom-line infrastructure savings with 70% commitment coverage.",
+                    claim=(
+                        "Compute Savings Plans secure predictable unit pricing without restricting "
+                        "architecture agility."
+                    ),
+                    evidence=(
+                        "AWS Cost Explorer historical models demonstrate 32% bottom-line "
+                        "infrastructure savings with 70% commitment coverage."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components,
                 ),
@@ -309,30 +374,54 @@ def generate_mock_debater_output(
             critiques = [
                 CritiquePoint(
                     target_agent="security_paranoid",
-                    target_claim_summary="Redundant inline WAF rules and continuous deep-packet inspection.",
-                    rebuttal="Per-request inspection charges from duplicate inline appliances add linear billing penalties under high traffic.",
+                    target_claim_summary=(
+                        "Redundant inline WAF rules and continuous deep-packet inspection."
+                    ),
+                    rebuttal=(
+                        "Per-request inspection charges from duplicate inline appliances add "
+                        "linear billing penalties under high traffic."
+                    ),
                 )
             ]
-            concessions = ["Automated snapshot backups with encrypted KMS keys represent essential insurance against catastrophic downtime."]
+            concessions = [
+                "Automated snapshot backups with encrypted KMS keys represent essential insurance "
+                "against catastrophic downtime."
+            ]
 
     elif role_str == AgentRole.SECURITY_PARANOID.value:
         if round_number == 1:
             proposed = (
                 f"Enforce strict Zero-Trust network segmentation around {target_components[-1]}. "
                 f"Mandate mutual TLS (mTLS) with SPIFFE/SPIRE identity attestation across "
-                f"all hops, and place API Gateway behind a WAF with rate-limiting and token inspection{retry_suffix}."
+                f"all hops, and place API Gateway behind a WAF with rate-limiting and token "
+                f"inspection{retry_suffix}."
             )
-            tradeoff = "Sacrifice network throughput by ~8% and increase egress complexity to achieve zero-trust isolation."
+            tradeoff = (
+                "Sacrifice network throughput by ~8% and increase egress complexity to achieve "
+                "zero-trust isolation."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Unauthenticated internal service communication creates catastrophic lateral blast radius.",
-                    evidence="NIST SP 800-207 mandates cryptographic identity verification for all internal RPCs.",
+                    claim=(
+                        "Unauthenticated internal service communication creates catastrophic "
+                        "lateral blast radius."
+                    ),
+                    evidence=(
+                        "NIST SP 800-207 mandates cryptographic identity verification for all "
+                        "internal RPCs."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components,
                 ),
                 AgentArgument(
-                    claim="Database credentials must be rotated automatically with KMS envelope encryption.",
-                    evidence="AWS Secrets Manager automated rotation prevents credential leakage from persistent volumes.",
+                    claim=(
+                        "Database credentials must be rotated automatically with KMS envelope "
+                        "encryption."
+                    ),
+                    evidence=(
+                        "AWS Secrets Manager automated rotation prevents credential leakage "
+                        "from persistent volumes."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
@@ -341,20 +430,36 @@ def generate_mock_debater_output(
             concessions = []
         elif round_number == 2:
             proposed = (
-                f"Mandate container image signing with Cosign, admission control webhooks (OPA/Gatekeeper), "
-                f"and read-only root filesystems across compute nodes in {target_components[:2]}{retry_suffix}."
+                f"Mandate container image signing with Cosign, admission control webhooks "
+                f"(OPA/Gatekeeper), and read-only root filesystems across compute nodes in "
+                f"{target_components[:2]}{retry_suffix}."
             )
-            tradeoff = "Introduce CI/CD image signing overhead to prevent deployment of untrusted software artifacts."
+            tradeoff = (
+                "Introduce CI/CD image signing overhead to prevent deployment of untrusted "
+                "software artifacts."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Cryptographically verified container provenance prevents supply chain injection.",
-                    evidence="SLSA Level 3 framework mandates verifiable provenance for container image artifacts.",
+                    claim=(
+                        "Cryptographically verified container provenance prevents supply "
+                        "chain injection."
+                    ),
+                    evidence=(
+                        "SLSA Level 3 framework mandates verifiable provenance for container "
+                        "image artifacts."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
                 AgentArgument(
-                    claim="Enforcing read-only root filesystems prevents runtime rootkit persistence in compromised pods.",
-                    evidence="CIS Kubernetes Benchmark Recommendation 5.2.6 specifies immutable container filesystems.",
+                    claim=(
+                        "Enforcing read-only root filesystems prevents runtime rootkit "
+                        "persistence in compromised pods."
+                    ),
+                    evidence=(
+                        "CIS Kubernetes Benchmark Recommendation 5.2.6 specifies immutable "
+                        "container filesystems."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
@@ -362,28 +467,50 @@ def generate_mock_debater_output(
             critiques = [
                 CritiquePoint(
                     target_agent="cost_optimist",
-                    target_claim_summary="Multi-tenant serverless execution to minimize infrastructure bill.",
-                    rebuttal="Shared-kernel multi-tenant execution exposes tenant workloads to container-escape vulnerabilities (CVE-2022-0185 class).",
+                    target_claim_summary=(
+                        "Multi-tenant serverless execution to minimize infrastructure bill."
+                    ),
+                    rebuttal=(
+                        "Shared-kernel multi-tenant execution exposes tenant workloads to "
+                        "container-escape vulnerabilities (CVE-2022-0185 class)."
+                    ),
                 )
             ]
-            concessions = ["Serverless compute ephemeral lifecycles reduce the window of persistent rootkits."]
+            concessions = [
+                "Serverless compute ephemeral lifecycles reduce the window of persistent rootkits."
+            ]
         elif round_number == 3:
             proposed = (
                 f"Mandate hardware-backed cryptographic attestation for operator access "
                 f"and continuous posture evaluation across {target_components[-1]}. "
                 f"Enforce immutable audit trails with automated admission gates{retry_suffix}."
             )
-            tradeoff = "Impose hardware security token requirements on engineering personnel for administrative operations."
+            tradeoff = (
+                "Impose hardware security token requirements on engineering personnel for "
+                "administrative operations."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Zero-standing-privilege access with ephemeral certificates prevents lateral credential compromise.",
-                    evidence="NIST SP 800-207 Zero Trust Architecture requires dynamic, short-lived cryptographic authorization tokens.",
+                    claim=(
+                        "Zero-standing-privilege access with ephemeral certificates prevents "
+                        "lateral credential compromise."
+                    ),
+                    evidence=(
+                        "NIST SP 800-207 Zero Trust Architecture requires dynamic, short-lived "
+                        "cryptographic authorization tokens."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components,
                 ),
                 AgentArgument(
-                    claim="Kernel-level eBPF telemetry is necessary to detect container escape and in-memory execution tampering.",
-                    evidence="Cilium and Tetragon eBPF telemetry provides deterministic syscall enforcement without performance degradation.",
+                    claim=(
+                        "Kernel-level eBPF telemetry is necessary to detect container escape "
+                        "and in-memory execution tampering."
+                    ),
+                    evidence=(
+                        "Cilium and Tetragon eBPF telemetry provides deterministic syscall "
+                        "enforcement without performance degradation."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
@@ -392,26 +519,49 @@ def generate_mock_debater_output(
                 CritiquePoint(
                     target_agent="scalability_realist",
                     target_claim_summary="Unauthenticated in-memory caching layers.",
-                    rebuttal="Unencrypted cache nodes allow internal adversaries to snoop session tokens and PII in plaintext.",
+                    rebuttal=(
+                        "Unencrypted cache nodes allow internal adversaries to snoop session "
+                        "tokens and PII in plaintext."
+                    ),
                 )
             ]
-            concessions = ["Modern AES-NI hardware acceleration reduces TLS encryption CPU overhead to under 1%."]
+            concessions = [
+                "Modern AES-NI hardware acceleration reduces TLS encryption CPU overhead to "
+                "under 1%."
+            ]
         else:  # Round 4+
             proposed = (
-                f"Establish an automated Cloud Security Posture Management (CSPM) framework with immutable WORM audit trails, "
-                f"automated key revocation, and least-privilege IAM guardrails across {target_components[0]} and {target_components[-1]}{retry_suffix}."
+                f"Establish an automated Cloud Security Posture Management (CSPM) framework with "
+                f"immutable WORM audit trails, automated key revocation, and least-privilege IAM "
+                f"guardrails across {target_components[0]} and "
+                f"{target_components[-1]}{retry_suffix}."
             )
-            tradeoff = "Accept strict policy enforcement where non-compliant resources are automatically cordoned or terminated."
+            tradeoff = (
+                "Accept strict policy enforcement where non-compliant resources are automatically "
+                "cordoned or terminated."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Immutable write-once audit logging ensures forensic non-repudiation in compliance with SOC 2.",
-                    evidence="AWS CloudTrail with S3 Object Lock compliance mode prevents malicious audit deletion.",
+                    claim=(
+                        "Immutable write-once audit logging ensures forensic non-repudiation in "
+                        "compliance with SOC 2."
+                    ),
+                    evidence=(
+                        "AWS CloudTrail with S3 Object Lock compliance mode prevents malicious "
+                        "audit deletion."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components,
                 ),
                 AgentArgument(
-                    claim="Fine-grained IAM permission boundaries prevent privilege escalation across worker nodes.",
-                    evidence="AWS IAM Policy Simulator audits enforce zero wildcard permissions on data plane roles.",
+                    claim=(
+                        "Fine-grained IAM permission boundaries prevent privilege escalation "
+                        "across worker nodes."
+                    ),
+                    evidence=(
+                        "AWS IAM Policy Simulator audits enforce zero wildcard permissions on "
+                        "data plane roles."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
@@ -420,28 +570,51 @@ def generate_mock_debater_output(
                 CritiquePoint(
                     target_agent="cost_optimist",
                     target_claim_summary="Removing egress inspection proxies to cut NAT fees.",
-                    rebuttal="Unmonitored egress traffic enables command-and-control communication and silent data exfiltration.",
+                    rebuttal=(
+                        "Unmonitored egress traffic enables command-and-control communication "
+                        "and silent data exfiltration."
+                    ),
                 )
             ]
-            concessions = ["Centralized KMS key caching with bounded 5-minute TTLs maintains security while mitigating rate limit throttling."]
+            concessions = [
+                "Centralized KMS key caching with bounded 5-minute TTLs maintains security while "
+                "mitigating rate limit throttling."
+            ]
 
     else:  # scalability_realist
         if round_number == 1:
             proposed = (
-                f"Introduce a distributed Redis caching layer in front of {target_components[-1]} with Cache-Aside pattern. "
-                f"Implement asynchronous event-driven decoupling via Kafka or SQS between {target_components[0]} and downstream processing{retry_suffix}."
+                f"Introduce a distributed Redis caching layer in front of {target_components[-1]} "
+                f"with Cache-Aside pattern. Implement asynchronous event-driven decoupling via "
+                f"Kafka or SQS between {target_components[0]} and downstream "
+                f"processing{retry_suffix}."
             )
-            tradeoff = "Accept eventual consistency and cache invalidation complexity to absorb 10x traffic surges."
+            tradeoff = (
+                "Accept eventual consistency and cache invalidation complexity to absorb "
+                "10x traffic surges."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Direct database writes under sudden traffic spikes cause connection pool starvation.",
-                    evidence="System design benchmark demonstrates Redis cache absorbing 85% of read queries, preventing DB overload.",
+                    claim=(
+                        "Direct database writes under sudden traffic spikes cause connection pool "
+                        "starvation."
+                    ),
+                    evidence=(
+                        "System design benchmark demonstrates Redis cache absorbing 85% of read "
+                        "queries, preventing DB overload."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
                 AgentArgument(
-                    claim="Asynchronous queueing buffers surges and guarantees at-least-once processing.",
-                    evidence="Decoupled queue buffers spike traffic and shields backend workers from cascading brownouts.",
+                    claim=(
+                        "Asynchronous queueing buffers surges and guarantees at-least-once "
+                        "processing."
+                    ),
+                    evidence=(
+                        "Decoupled queue buffers spike traffic and shields backend workers from "
+                        "cascading brownouts."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
@@ -450,20 +623,35 @@ def generate_mock_debater_output(
             concessions = []
         elif round_number == 2:
             proposed = (
-                f"Implement database read-write splitting with local read replicas and horizontal autoscaling "
-                f"triggered by custom queue-depth metrics for {target_components[1]}{retry_suffix}."
+                f"Implement database read-write splitting with local read replicas and horizontal "
+                f"autoscaling triggered by custom queue-depth metrics for "
+                f"{target_components[1]}{retry_suffix}."
             )
-            tradeoff = "Accept microsecond replication lag on read replicas for non-critical query paths."
+            tradeoff = (
+                "Accept microsecond replication lag on read replicas for non-critical query paths."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Database read-write splitting with local replica sets eliminates primary IOPS bottlenecks.",
-                    evidence="PostgreSQL read replica pools absorb 90% of analytic queries, keeping primary write latency under 5ms.",
+                    claim=(
+                        "Database read-write splitting with local replica sets eliminates primary "
+                        "IOPS bottlenecks."
+                    ),
+                    evidence=(
+                        "PostgreSQL read replica pools absorb 90% of analytic queries, keeping "
+                        "primary write latency under 5ms."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
                 AgentArgument(
-                    claim="Queue-depth autoscaling responds 3x faster to flash traffic than CPU threshold metrics.",
-                    evidence="Kubernetes KEDA autoscaling based on queue lag eliminates cold-start drops during sudden surges.",
+                    claim=(
+                        "Queue-depth autoscaling responds 3x faster to flash traffic than CPU "
+                        "threshold metrics."
+                    ),
+                    evidence=(
+                        "Kubernetes KEDA autoscaling based on queue lag eliminates "
+                        "cold-start drops during sudden surges."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[1]],
                 ),
@@ -471,11 +659,19 @@ def generate_mock_debater_output(
             critiques = [
                 CritiquePoint(
                     target_agent="cost_optimist",
-                    target_claim_summary="Aurora Serverless auto-scaling down to minimum allocation.",
-                    rebuttal="Serverless DB scale-up speed (typically 15-30s) cannot absorb instantaneous 10x traffic spikes without queuing.",
+                    target_claim_summary=(
+                        "Aurora Serverless auto-scaling down to minimum allocation."
+                    ),
+                    rebuttal=(
+                        "Serverless DB scale-up speed (typically 15-30s) cannot absorb "
+                        "instantaneous 10x traffic spikes without queuing."
+                    ),
                 )
             ]
-            concessions = ["Serverless worker pools auto-scale horizontally with incoming queue depth effectively."]
+            concessions = [
+                "Serverless worker pools auto-scale horizontally with incoming queue depth "
+                "effectively."
+            ]
         elif round_number == 3:
             proposed = (
                 f"Deploy multi-region active-active read replicas for {target_components[-1]} "
@@ -485,14 +681,26 @@ def generate_mock_debater_output(
             tradeoff = "Manage cross-region conflict resolution protocols for edge write routing."
             arguments = [
                 AgentArgument(
-                    claim="Predictive autoscaling with queue-depth telemetry prevents cold-start cascading failures during flash sales.",
-                    evidence="System design postmortems highlight predictive scaling eliminating 99th percentile latency degradation.",
+                    claim=(
+                        "Predictive autoscaling with queue-depth telemetry prevents cold-start "
+                        "cascading failures during flash sales."
+                    ),
+                    evidence=(
+                        "System design postmortems highlight predictive scaling eliminating 99th "
+                        "percentile latency degradation."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
                 AgentArgument(
-                    claim="Adaptive backpressure shedding protects core transaction pathways during extreme overload.",
-                    evidence="Netflix concurrency limits benchmark demonstrates graceful shedding preserving 99.9% uptime for core checkout.",
+                    claim=(
+                        "Adaptive backpressure shedding protects core transaction pathways during "
+                        "extreme overload."
+                    ),
+                    evidence=(
+                        "Netflix concurrency limits benchmark demonstrates graceful shedding "
+                        "preserving 99.9% uptime for core checkout."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[0]],
                 ),
@@ -500,27 +708,51 @@ def generate_mock_debater_output(
             critiques = [
                 CritiquePoint(
                     target_agent="security_paranoid",
-                    target_claim_summary="In-line deep-packet inspection firewalls on every microservice hop.",
-                    rebuttal="Layer-7 deep packet inspection on east-west traffic adds 12ms p99 latency overhead and creates single-point bottlenecks.",
+                    target_claim_summary=(
+                        "In-line deep-packet inspection firewalls on every microservice hop."
+                    ),
+                    rebuttal=(
+                        "Layer-7 deep packet inspection on east-west traffic adds 12ms p99 "
+                        "latency overhead and creates single-point bottlenecks."
+                    ),
                 )
             ]
-            concessions = ["Mutual TLS session resumption caches prevent repetitive handshake latency degradation."]
+            concessions = [
+                "Mutual TLS session resumption caches prevent repetitive handshake latency "
+                "degradation."
+            ]
         else:  # Round 4+
             proposed = (
-                f"Finalize a resilient distributed architecture incorporating circuit breakers (Envoy/Resilience4j), "
-                f"cross-region bounded staleness, and automated chaos testing across {target_components}{retry_suffix}."
+                f"Finalize a resilient distributed architecture incorporating circuit breakers "
+                f"(Envoy/Resilience4j), cross-region bounded staleness, and automated chaos "
+                f"testing across {target_components}{retry_suffix}."
             )
-            tradeoff = "Accept bounded staleness (up to 200ms) on secondary region queries during network splits."
+            tradeoff = (
+                "Accept bounded staleness (up to 200ms) on secondary region queries during "
+                "network splits."
+            )
             arguments = [
                 AgentArgument(
-                    claim="Distributed circuit breaking prevents cascading thread pool exhaustion across microservices.",
-                    evidence="Envoy outlier detection ejects degraded upstream hosts within 3 consecutive errors, bounding blast radius.",
+                    claim=(
+                        "Distributed circuit breaking prevents cascading thread pool exhaustion "
+                        "across microservices."
+                    ),
+                    evidence=(
+                        "Envoy outlier detection ejects degraded upstream hosts within 3 "
+                        "consecutive errors, bounding blast radius."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=target_components[:2],
                 ),
                 AgentArgument(
-                    claim="Bounded staleness consistency models enable 99.999% availability during inter-region fiber cuts.",
-                    evidence="PACELC theorem implementations confirm bounded staleness yields maximum throughput under network partition.",
+                    claim=(
+                        "Bounded staleness consistency models enable 99.999% availability during "
+                        "inter-region fiber cuts."
+                    ),
+                    evidence=(
+                        "PACELC theorem implementations confirm bounded staleness yields "
+                        "maximum throughput under network partition."
+                    ),
                     confidence=Confidence.HIGH,
                     affected_components=[target_components[-1]],
                 ),
@@ -528,11 +760,19 @@ def generate_mock_debater_output(
             critiques = [
                 CritiquePoint(
                     target_agent="cost_optimist",
-                    target_claim_summary="Single-AZ database deployments to save multi-AZ replication spend.",
-                    rebuttal="Single-AZ deployments directly violate 99.99% availability SLAs during routine AWS rack maintenance.",
+                    target_claim_summary=(
+                        "Single-AZ database deployments to save multi-AZ replication spend."
+                    ),
+                    rebuttal=(
+                        "Single-AZ deployments directly violate 99.99% availability SLAs during "
+                        "routine AWS rack maintenance."
+                    ),
                 )
             ]
-            concessions = ["Tiered caching TTLs reduce overall replica footprint while preserving sub-10ms response times."]
+            concessions = [
+                "Tiered caching TTLs reduce overall replica footprint while preserving sub-10ms "
+                "response times."
+            ]
 
     return DebaterOutput(
         agent_id=AgentRole(role_str),
@@ -676,6 +916,9 @@ class GroqDebaterClient:
 
             if last_err:
                 raise last_err
+            raise RuntimeError(
+                f"Groq generation failed for agent '{role_str}': no models available"
+            )
 
         except Exception as err:
             logger.warning(
@@ -760,6 +1003,9 @@ class GroqDebaterClient:
 
             if last_err:
                 raise last_err
+            raise RuntimeError(
+                f"Groq generation failed for agent '{role_str}': no models available"
+            )
 
         except Exception as err:
             logger.warning(
