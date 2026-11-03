@@ -273,7 +273,10 @@ class JudgePromptBuilder:
             '      "security_impact": "string (security posture impact)",\n'
             '      "scalability_impact": "string (scalability & availability impact)",\n'
             '      "risk_severity": "low" | "medium" | "high" | "critical",\n'
-            '      "pareto_dominant": boolean (true if improves >=1 metric with no regression)\n'
+            '      "pareto_dominant": boolean (true if improves >=1 metric with no regression),\n'
+            '      "cost_score": number (0-100 normalized cost efficiency rating),\n'
+            '      "security_score": number (0-100 normalized zero-trust rating),\n'
+            '      "scalability_score": number (0-100 normalized scalability rating)\n'
             "    }\n"
             "  ],\n"
             '  "sacrificed_metrics": ["string (dimensions explicitly sacrificed)"],\n'

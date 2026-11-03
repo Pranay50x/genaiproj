@@ -214,6 +214,24 @@ class TradeOffEntry(BaseModel):
             "one dimension without degrading any other)."
         ),
     )
+    cost_score: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="Normalized cost efficiency score (0-100).",
+    )
+    security_score: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="Normalized zero-trust security score (0-100).",
+    )
+    scalability_score: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=100.0,
+        description="Normalized scalability and resilience score (0-100).",
+    )
 
 
 class Mitigation(BaseModel):

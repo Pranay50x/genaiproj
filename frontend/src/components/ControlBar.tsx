@@ -91,7 +91,7 @@ export default function ControlBar({
             value={maxRounds}
             disabled={isRunning}
             onChange={(e) => onMaxRoundsChange(Number(e.target.value))}
-            className="w-full accent-[#7c6bff] cursor-pointer disabled:opacity-50"
+            className="w-full accent-accent cursor-pointer disabled:opacity-50"
           />
           <div className="flex justify-between text-[10px] text-muted font-mono">
             <span>1</span>
@@ -210,10 +210,10 @@ export default function ControlBar({
             onClick={onStart}
             disabled={!canStart}
             className={`
-              h-10 inline-flex items-center justify-center gap-2 px-6 rounded-xl text-xs font-semibold text-white transition-all
+              h-10 inline-flex items-center justify-center gap-2 px-6 rounded-xl text-xs font-semibold transition-all
               ${
                 canStart
-                  ? "bg-gradient-to-r from-accent via-indigo-500 to-[#9f85ff] hover:opacity-95 shadow-lg shadow-accent/25 hover:shadow-accent/40 cursor-pointer"
+                  ? "bg-accent text-background hover:bg-accent/90 shadow-lg shadow-accent/20 cursor-pointer font-bold"
                   : "bg-border-subtle text-muted border border-border cursor-not-allowed opacity-50"
               }
             `}

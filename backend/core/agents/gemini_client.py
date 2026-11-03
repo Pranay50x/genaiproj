@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any
+from typing import Any, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -34,6 +34,113 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 FALLBACK_GEMINI_MODEL = "gemini-2.5-pro"
+
+# ---------------------------------------------------------------------------
+# Structured Output Typing for Gemini constrained generation
+# ---------------------------------------------------------------------------
+
+
+class TradeOffEntryDict(TypedDict, total=False):
+    """Schema definition for Gemini structured JSON output generation."""
+
+    decision: str
+    cost_impact: str
+    security_impact: str
+    scalability_impact: str
+    risk_severity: str
+    pareto_dominant: bool
+    cost_score: float
+    security_score: float
+    scalability_score: float
+
+
+class MitigationDict(TypedDict, total=False):
+    """Schema definition for Gemini structured mitigation generation."""
+
+    decision_ref: str
+    action: str
+    priority: str
+    owner_suggestion: str
+
+
+class JudgeOutputDict(TypedDict, total=False):
+    """Root schema definition for Gemini structured synthesis generation."""
+
+    recommended_architecture: str
+    trade_off_matrix: list[TradeOffEntryDict]
+    sacrificed_metrics: list[str]
+    mandatory_mitigations: list[MitigationDict]
+    consensus_points: list[str]
+    unresolved_tensions: list[str]
+    debate_summary: str
+
+
+def _filter_judge_output_dict(raw: dict[str, Any]) -> dict[str, Any]:
+    """
+    Ensure the parsed dict strictly conforms to JudgeOutput.
+
+    Filters unexpected extra fields that LLMs might hallucinate and
+    normalizes enum string values to ensure strict Pydantic validation passes.
+    """
+    valid_keys = {
+        "recommended_architecture",
+        "trade_off_matrix",
+        "sacrificed_metrics",
+        "mandatory_mitigations",
+        "consensus_points",
+        "unresolved_tensions",
+        "debate_summary",
+    }
+    filtered: dict[str, Any] = {k: v for k, v in raw.items() if k in valid_keys}
+
+    # Ensure required trade_off_matrix entries are sanitized
+    raw_matrix = filtered.get("trade_off_matrix")
+    if isinstance(raw_matrix, list):
+        entry_keys = {
+            "decision",
+            "cost_impact",
+            "security_impact",
+            "scalability_impact",
+            "risk_severity",
+            "pareto_dominant",
+            "cost_score",
+            "security_score",
+            "scalability_score",
+        }
+        cleaned_entries: list[dict[str, object]] = []
+        raw_matrix_list: list[object] = list(raw_matrix)  # pyright: ignore[reportUnknownArgumentType]
+        for entry in raw_matrix_list:
+            if isinstance(entry, dict):
+                entry_dict: dict[object, object] = dict(entry)  # pyright: ignore[reportUnknownArgumentType]
+                c_entry: dict[str, object] = {
+                    str(k): v for k, v in entry_dict.items() if str(k) in entry_keys
+                }
+                sev_val = c_entry.get("risk_severity")
+                if isinstance(sev_val, str):
+                    c_entry["risk_severity"] = sev_val.lower()
+                cleaned_entries.append(c_entry)
+        filtered["trade_off_matrix"] = cleaned_entries
+
+    # Ensure mandatory_mitigations entries are sanitized
+    raw_mits = filtered.get("mandatory_mitigations")
+    if isinstance(raw_mits, list):
+        mit_keys = {"decision_ref", "action", "priority", "owner_suggestion"}
+        cleaned_mits: list[dict[str, object]] = []
+        raw_mits_list: list[object] = list(raw_mits)  # pyright: ignore[reportUnknownArgumentType]
+        for mit in raw_mits_list:
+            if isinstance(mit, dict):
+                mit_dict: dict[object, object] = dict(mit)  # pyright: ignore[reportUnknownArgumentType]
+                c_mit: dict[str, object] = {
+                    str(k): v for k, v in mit_dict.items() if str(k) in mit_keys
+                }
+                prio_val = c_mit.get("priority")
+                if isinstance(prio_val, str):
+                    c_mit["priority"] = prio_val.lower()
+                cleaned_mits.append(c_mit)
+        filtered["mandatory_mitigations"] = cleaned_mits
+
+    return filtered
+
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -228,6 +335,9 @@ def generate_mock_judge_output(
             scalability_impact="+10x burst handling within 45s via Horizontal Pod Autoscaler",
             risk_severity=Severity.LOW,
             pareto_dominant=True,
+            cost_score=88.0,
+            security_score=72.0,
+            scalability_score=94.0,
         ),
         TradeOffEntry(
             decision=f"Deploy managed multi-AZ Redis cache-aside cluster in front of {primary_db}.",
@@ -236,6 +346,9 @@ def generate_mock_judge_output(
             scalability_impact="Absorbs 85% of read queries, preventing database starvation",
             risk_severity=Severity.MEDIUM,
             pareto_dominant=False,
+            cost_score=62.0,
+            security_score=75.0,
+            scalability_score=92.0,
         ),
         TradeOffEntry(
             decision=f"Front {gateway} with AWS WAF token inspection and IP reputation filtering.",
@@ -244,6 +357,9 @@ def generate_mock_judge_output(
             scalability_impact="Shields microservices from non-compliant traffic surges",
             risk_severity=Severity.LOW,
             pareto_dominant=True,
+            cost_score=82.0,
+            security_score=96.0,
+            scalability_score=88.0,
         ),
         TradeOffEntry(
             decision="Introduce asynchronous message queue (SQS/Kafka) for write decoupling.",
@@ -252,6 +368,9 @@ def generate_mock_judge_output(
             scalability_impact="Guarantees zero dropped writes under 10x surge via queue buffers",
             risk_severity=Severity.LOW,
             pareto_dominant=True,
+            cost_score=78.0,
+            security_score=80.0,
+            scalability_score=95.0,
         ),
         TradeOffEntry(
             decision="Implement mutual TLS (mTLS) service mesh across internal microservices.",
@@ -260,6 +379,9 @@ def generate_mock_judge_output(
             scalability_impact="-5% peak throughput overhead under sustained concurrency",
             risk_severity=Severity.MEDIUM,
             pareto_dominant=False,
+            cost_score=68.0,
+            security_score=98.0,
+            scalability_score=70.0,
         ),
     ]
 
@@ -384,6 +506,39 @@ class GeminiJudgeClient:
         """True if client operates in mock mode without outbound HTTP calls."""
         return self._config.mock_mode or not self._config.api_key
 
+    def _create_gemini_model(self, gen_ai: Any) -> Any:  # noqa: ANN401
+        """
+        Create GenerativeModel with JSON response mime type and structured schema.
+
+        Falls back gracefully to basic JSON mode if response_schema is not supported
+        by the targeted model or SDK version.
+        """
+        generation_config: dict[str, Any] = {
+            "temperature": self._config.temperature,
+            "max_output_tokens": self._config.max_tokens,
+            "response_mime_type": "application/json",
+            "response_schema": JudgeOutputDict,
+        }
+        try:
+            return gen_ai.GenerativeModel(
+                model_name=self._config.model,
+                generation_config=generation_config,
+                system_instruction=JUDGE_SYSTEM_INSTRUCTION,
+            )
+        except Exception as schema_err:
+            logger.warning(
+                "Gemini model initialization with response_schema failed (%s): %s. "
+                "Falling back to unconstrained JSON mode.",
+                type(schema_err).__name__,
+                schema_err,
+            )
+            generation_config.pop("response_schema", None)
+            return gen_ai.GenerativeModel(
+                model_name=self._config.model,
+                generation_config=generation_config,
+                system_instruction=JUDGE_SYSTEM_INSTRUCTION,
+            )
+
     async def synthesize(
         self,
         prompt: str,
@@ -416,20 +571,13 @@ class GeminiJudgeClient:
 
             gen_ai: Any = genai
             gen_ai.configure(api_key=self._config.api_key)
-            model: Any = gen_ai.GenerativeModel(
-                model_name=self._config.model,
-                generation_config={
-                    "temperature": self._config.temperature,
-                    "max_output_tokens": self._config.max_tokens,
-                    "response_mime_type": "application/json",
-                },
-                system_instruction=JUDGE_SYSTEM_INSTRUCTION,
-            )
+            model: Any = self._create_gemini_model(gen_ai)
 
             response: Any = await model.generate_content_async(prompt)
             raw_text = str(getattr(response, "text", "") or "")
             parsed_dict = clean_and_parse_json(raw_text)
-            return JudgeOutput.model_validate(parsed_dict)
+            sanitized_dict = _filter_judge_output_dict(parsed_dict)
+            return JudgeOutput.model_validate(sanitized_dict)
 
         except Exception as err:
             logger.warning(
@@ -474,20 +622,13 @@ class GeminiJudgeClient:
 
             gen_ai: Any = genai
             gen_ai.configure(api_key=self._config.api_key)
-            model: Any = gen_ai.GenerativeModel(
-                model_name=self._config.model,
-                generation_config={
-                    "temperature": self._config.temperature,
-                    "max_output_tokens": self._config.max_tokens,
-                    "response_mime_type": "application/json",
-                },
-                system_instruction=JUDGE_SYSTEM_INSTRUCTION,
-            )
+            model: Any = self._create_gemini_model(gen_ai)
 
             response: Any = model.generate_content(prompt)
             raw_text = str(getattr(response, "text", "") or "")
             parsed_dict = clean_and_parse_json(raw_text)
-            return JudgeOutput.model_validate(parsed_dict)
+            sanitized_dict = _filter_judge_output_dict(parsed_dict)
+            return JudgeOutput.model_validate(sanitized_dict)
 
         except Exception as err:
             logger.warning(

@@ -99,6 +99,90 @@ def test_clean_and_parse_json_invalid_raises() -> None:
         clean_and_parse_json("This is pure text with no braces.")
 
 
+def test_clean_and_parse_json_missing_comma_between_objects() -> None:
+    """Test repairing JSON missing comma between array objects (Gemini/Groq pathology)."""
+    raw = """{
+      "recommended_architecture": "A cloud-native microservice",
+      "trade_off_matrix": [
+        {
+          "decision": "Task 1",
+          "cost_score": 88.0
+        }
+        {
+          "decision": "Task 2",
+          "cost_score": 90.0
+        }
+      ]
+    }"""
+    result = clean_and_parse_json(raw)
+    assert result["recommended_architecture"] == "A cloud-native microservice"
+    assert len(result["trade_off_matrix"]) == 2
+    assert result["trade_off_matrix"][1]["decision"] == "Task 2"
+
+
+def test_clean_and_parse_json_missing_comma_between_properties() -> None:
+    """Test repairing JSON missing comma between key-value pairs."""
+    raw = """{
+      "key1": "value1"
+      "key2": "value2",
+      "key3": 42
+      "key4": true
+    }"""
+    result = clean_and_parse_json(raw)
+    assert result["key1"] == "value1"
+    assert result["key2"] == "value2"
+    assert result["key3"] == 42
+    assert result["key4"] is True
+
+
+def test_clean_and_parse_json_trailing_comma() -> None:
+    """Test repairing JSON with trailing commas before braces/brackets."""
+    raw = """{
+      "items": [1, 2, 3,],
+      "nested": {"key": "val",},
+    }"""
+    result = clean_and_parse_json(raw)
+    assert result["items"] == [1, 2, 3]
+    assert result["nested"] == {"key": "val"}
+
+
+def test_clean_and_parse_json_unescaped_internal_quotes() -> None:
+    """Test repairing JSON with unescaped internal quotes inside strings."""
+    raw = """{
+      "decision": "Deploy "AWS Fargate" containers for compute tier"
+    }"""
+    result = clean_and_parse_json(raw)
+    assert "AWS Fargate" in result["decision"]
+
+
+def test_clean_and_parse_json_truncated_bracket_balancing() -> None:
+    """Test balancing truncated JSON when token limit is reached."""
+    raw = """{
+      "recommended_architecture": "Distributed architecture",
+      "trade_off_matrix": [
+        {
+          "decision": "Autoscale ECS",
+          "cost_score": 85.0
+    """
+    result = clean_and_parse_json(raw)
+    assert result["recommended_architecture"] == "Distributed architecture"
+    assert len(result["trade_off_matrix"]) == 1
+    assert result["trade_off_matrix"][0]["decision"] == "Autoscale ECS"
+
+
+def test_clean_and_parse_json_python_literals() -> None:
+    """Test repairing Python True/False/None literals into JSON booleans."""
+    raw = """{
+      "active": True,
+      "archived": False,
+      "metadata": None
+    }"""
+    result = clean_and_parse_json(raw)
+    assert result["active"] is True
+    assert result["archived"] is False
+    assert result["metadata"] is None
+
+
 # ---------------------------------------------------------------------------
 # Test generate_mock_debater_output
 # ---------------------------------------------------------------------------

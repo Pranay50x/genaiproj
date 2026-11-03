@@ -300,12 +300,17 @@ The following files were created:
 ## Phase 12 Deliverables (COMPLETE)
 
 The following files and components were created and finalized:
-- `frontend/src/components/TradeOffMatrix.tsx` — Enterprise-grade visualization of the Judge's Pareto Synthesis:
-  - Executive KPI summary cards (Total Decisions, Pareto Frontier %, Risk Distribution breakdown, Mitigation completion).
-  - Search & multi-dimensional filter bar (decision text search, risk severity pills, Pareto-only toggle).
-  - High-contrast decision impact table with FinOps cost tags and risk severity badges.
-  - Interactive engineering mitigations tracker with status toggles (`Pending` -> `In Progress` -> `Resolved`) and progress bar.
-  - Multi-format ADR export: Copy JSON, Copy Markdown Architecture Decision Record (ADR), and Download `.md` report.
+- `frontend/src/components/TradeOffMatrix.tsx` — Enterprise & Academic-Grade visualization of the Judge's Pareto Synthesis:
+  - 3D Multi-Objective Decision Analysis (MODA) vector scoring (\(\vec{f}(x) = [f_{\text{cost}}, f_{\text{sec}}, f_{\text{scal}}] \in [0, 100]^3\)).
+  - Interactive SVG Pareto Frontier Scatter Plot with toggleable 2D projections (Cost vs Scale, Cost vs Sec, Sec vs Scale), non-dominated frontier curve, shaded dominated space, and utopia target point.
+  - Interactive MODA sensitivity sliders with dynamic linear utility recalculation (\(U(x) = \sum w_i f_i(x)\)) and presets (Balanced, FinOps, Zero-Trust, SRE).
+  - Formal pairwise Pareto Dominance proof engine mapping non-dominated solutions (\(\mathcal{P}^*\)) and dominated sub-optimal candidates.
+  - Executive quantitative rollup banner: Net Monthly TCO Delta (\$/mo and \$/yr), Mean Security Posture Index, Mean Scalability Score, Mean MODA Utility, and Pareto Frontier Ratio.
+  - High-resolution decision table with quantitative dimension score bars (0-100), financial delta tags, security feature tags, latency/throughput indicators, and utility rankings.
+  - Expandable Decision Inspector for every candidate decision showing the exact objective vector, formal dominance proof, raw impact breakdown, and linked mitigations.
+  - Interactive engineering mitigations tracker with effort estimation, residual risk reduction percentage, status toggles (`Pending` -> `In Progress` -> `Resolved`), and progress bar.
+  - Modal detailing formal mathematical foundations (MODA, Pareto Dominance, and Dung's Abstract Argumentation).
+  - Multi-format ADR export: Copy JSON, Copy Markdown Architecture Decision Record (ADR), and Download `.md` report with full quantitative telemetry.
 - `frontend/src/components/MermaidPreview.tsx` — Client-side interactive SVG Mermaid diagram visualizer with zoom in/out, pan reset, syntax error protection, and dark-mode styling.
 - `frontend/src/components/InputPanel.tsx` — Enhanced architectural workspace supporting Plain Text, Mermaid Source editor, Live SVG Preview, and Split View.
 - `backend/tests/test_e2e_integration.py` — Comprehensive end-to-end integration test suite (9 tests) passing complex architectural mutations:

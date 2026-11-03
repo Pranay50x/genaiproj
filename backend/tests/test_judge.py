@@ -413,6 +413,81 @@ def test_gemini_client_successful_api_response_sync() -> None:
         assert output.trade_off_matrix[0].pareto_dominant is True
 
 
+@pytest.mark.asyncio
+async def test_gemini_client_recovers_from_syntax_errors_async() -> None:
+    """Test that Gemini API async call recovers from syntax errors and extra fields."""
+    config = GeminiConfig(api_key="AIzaValidTestKey", mock_mode=False)
+    client = GeminiJudgeClient(config)
+
+    # Missing comma between items, uppercase LOW risk_severity, extra hallucinated keys
+    imperfect_gemini_json = """
+    {
+      "recommended_architecture": "A cloud-native architecture using AWS Fargate.",
+      "trade_off_matrix": [
+        {
+          "decision": "Deploy Fargate containers behind AWS WAF and Application Load Balancer",
+          "cost_impact": "+15% baseline compute cost",
+          "security_impact": "Enforces TLS 1.3 and WAF inspection",
+          "scalability_impact": "Autoscales to 10x peak",
+          "risk_severity": "LOW",
+          "pareto_dominant": true,
+          "cost_score": 85.0,
+          "security_score": 92.0,
+          "scalability_score": 90.0,
+          "hallucinated_extra_key": "some value"
+        }
+        {
+          "decision": "Multi-AZ ElastiCache Redis cluster for session cache",
+          "cost_impact": "+$180/mo",
+          "security_impact": "VPC private subnet with encryption at rest",
+          "scalability_impact": "Absorbs 85% of read queries",
+          "risk_severity": "MEDIUM",
+          "pareto_dominant": false,
+          "cost_score": 65.0,
+          "security_score": 80.0,
+          "scalability_score": 95.0
+        }
+      ],
+      "sacrificed_metrics": [
+        "Conceded baseline cost for multi-AZ Redis"
+        "Conceded latency overhead for deep packet inspection"
+      ],
+      "mandatory_mitigations": [
+        {
+          "decision_ref": "Multi-AZ ElastiCache Redis cluster for session cache",
+          "action": "Configure eviction policy to volatile-lru with strict TTL",
+          "priority": "HIGH",
+          "owner_suggestion": "Database Team"
+        }
+      ],
+      "consensus_points": ["All debaters agree zero-trust network isolation is mandatory"],
+      "unresolved_tensions": ["Cost vs Security on dedicated HSM appliances"],
+      "debate_summary": "The debate converged on serverless containers with managed Redis caching.",
+      "extra_root_commentary": "I recommend proceeding with this architecture."
+    }
+    """
+
+    with patch("google.generativeai.GenerativeModel") as mock_model_cls:
+        mock_instance = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.text = imperfect_gemini_json
+        mock_instance.generate_content_async = AsyncMock(return_value=mock_resp)
+        mock_model_cls.return_value = mock_instance
+
+        output = await client.synthesize(
+            prompt="Synthesize",
+            architecture_description="Patient records system",
+        )
+        assert isinstance(output, JudgeOutput)
+        # Verify it came from the real LLM output, NOT the mock fallback!
+        assert "AWS Fargate" in output.recommended_architecture
+        assert len(output.trade_off_matrix) == 2
+        assert output.trade_off_matrix[0].risk_severity == Severity.LOW
+        assert output.trade_off_matrix[1].risk_severity == Severity.MEDIUM
+        assert len(output.sacrificed_metrics) == 2
+        assert output.mandatory_mitigations[0].priority == Severity.HIGH
+
+
 # ---------------------------------------------------------------------------
 # 5. Judge LangGraph Node Tests
 # ---------------------------------------------------------------------------

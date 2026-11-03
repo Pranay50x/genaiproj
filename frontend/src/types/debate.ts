@@ -94,6 +94,9 @@ export interface TradeOffEntry {
   scalability_impact: string;
   risk_severity: Severity;
   pareto_dominant: boolean;
+  cost_score?: number;
+  security_score?: number;
+  scalability_score?: number;
 }
 
 export interface Mitigation {

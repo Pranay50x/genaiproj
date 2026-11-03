@@ -51,17 +51,17 @@
   --agent-cost: #78d6a4;
   --agent-security: #f08a83;
   --agent-scalability: #83b9ef;
-  --agent-judge: #e8c477;
+  --agent-judge: #fbbf24;
 
   --agent-cost-glow: rgba(120, 214, 164, 0.22);
   --agent-security-glow: rgba(240, 138, 131, 0.22);
   --agent-scalability-glow: rgba(131, 185, 239, 0.22);
-  --agent-judge-glow: rgba(232, 196, 119, 0.22);
+  --agent-judge-glow: rgba(251, 191, 36, 0.25);
 
   --agent-cost-bg: rgba(120, 214, 164, 0.09);
   --agent-security-bg: rgba(240, 138, 131, 0.09);
   --agent-scalability-bg: rgba(131, 185, 239, 0.09);
-  --agent-judge-bg: rgba(232, 196, 119, 0.09);
+  --agent-judge-bg: rgba(251, 191, 36, 0.09);
 }
 
 /* ------- Base Styles ------- */
@@ -191,7 +191,7 @@ body {
 /* ------- Background Mesh Gradient ------- */
 .bg-mesh {
   background-image:
-    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124, 107, 255, 0.06), transparent),
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(251, 191, 36, 0.06), transparent),
     radial-gradient(ellipse 60% 50% at 80% 80%, rgba(52, 211, 153, 0.04), transparent),
     radial-gradient(ellipse 50% 40% at 50% 50%, rgba(96, 165, 250, 0.03), transparent);
 }
