@@ -16,6 +16,7 @@ import ControlBar from "@/components/ControlBar";
 import ExecutionTracker from "@/components/ExecutionTracker";
 import TranscriptFeed from "@/components/TranscriptFeed";
 import TradeOffMatrix from "@/components/TradeOffMatrix";
+import VerificationPanel from "@/components/VerificationPanel";
 import { useDebateStream } from "@/hooks/useDebateStream";
 import type { AnalysisScope, DebateMode, InputFormat } from "@/types/debate";
 
@@ -141,8 +142,22 @@ export default function Home() {
 
         {/* Bottom Section: Judge Synthesis & Trade-Off Matrix */}
         {state.finalMatrix && (
-          <section className="pt-4">
+          <section className="pt-4 space-y-6">
             <TradeOffMatrix matrix={state.finalMatrix} />
+            <VerificationPanel
+              transcript={state.transcript}
+              finalMatrix={state.finalMatrix}
+            />
+          </section>
+        )}
+
+        {/* Live Verification during debate stream before judge */}
+        {!state.finalMatrix && state.transcript.length > 0 && (
+          <section className="pt-4">
+            <VerificationPanel
+              transcript={state.transcript}
+              finalMatrix={null}
+            />
           </section>
         )}
       </main>

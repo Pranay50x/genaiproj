@@ -5,7 +5,7 @@
  * Uses native fetch + ReadableStream for SSE consumption.
  */
 
-import type { DebateRequest, DebateStreamEvent } from "@/types/debate";
+import type { DebateRequest, DebateStreamEvent, DebateTranscriptEntry, JudgeOutput } from "@/types/debate";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -104,4 +104,34 @@ export async function streamDebate(
   } finally {
     reader.releaseLock();
   }
+}
+
+// ---------------------------------------------------------------------------
+// POST /debate/verify — Audit & Verification API
+// ---------------------------------------------------------------------------
+
+export async function verifyDebate(params: {
+  transcript: DebateTranscriptEntry[];
+  finalMatrix: JudgeOutput | null;
+  weights?: { cost: number; security: number; scalability: number };
+}) {
+  const res = await fetch(`${API_BASE}/debate/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      transcript: params.transcript,
+      final_matrix: params.finalMatrix,
+      weights: params.weights,
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(
+      (body as Record<string, string>).detail ||
+        `Verification failed with status ${res.status}`
+    );
+  }
+
+  return res.json();
 }
