@@ -81,6 +81,14 @@ from .retrieval import (
     RetrievalResponse,
     RetrievedSnippet,
 )
+from .verification_schemas import (
+    ParetoProofRow,
+    VerificationCategory,
+    VerificationCheck,
+    VerificationRequest,
+    VerificationResponse,
+    VerificationSeverity,
+)
 
 __all__ = [
     # input_schemas
@@ -140,4 +148,11 @@ __all__ = [
     "DebateStreamEvent",
     "DebateTranscriptEntry",
     "StreamEventType",
+    # verification_schemas
+    "ParetoProofRow",
+    "VerificationCategory",
+    "VerificationCheck",
+    "VerificationRequest",
+    "VerificationResponse",
+    "VerificationSeverity",
 ]

@@ -32,6 +32,7 @@ from core.graphs.routing import (
     DEFAULT_MAX_ROUNDS,
     run_synthesized_debate_async,
 )
+from core.verification import verify_debate
 from models.agent_output import JudgeOutput
 from models.debate_schemas import (
     DebateRequest,
@@ -41,6 +42,7 @@ from models.debate_schemas import (
     StreamEventType,
 )
 from models.graph_state import DebateState
+from models.verification_schemas import VerificationRequest, VerificationResponse
 
 logger = logging.getLogger(__name__)
 
@@ -651,3 +653,35 @@ def _is_rate_limit_error(error_msg: str) -> bool:
     ]
     error_lower = error_msg.lower()
     return any(indicator in error_lower for indicator in rate_limit_indicators)
+
+
+# ---------------------------------------------------------------------------
+# POST /debate/verify — Audit & Verification
+# ---------------------------------------------------------------------------
+
+
+@router.post(
+    "/verify",
+    response_model=VerificationResponse,
+    summary="Verify Debate Mathematical Rigor & Consistency",
+    response_description="Independent verification audit report",
+)
+async def verify_debate_endpoint(request: VerificationRequest) -> VerificationResponse:
+    """Perform independent verification and audit of a debate execution.
+
+    Verifies:
+      1. Multi-Objective Decision Analysis (MODA) weight sum constraint.
+      2. Score bounds [0, 100].
+      3. Formal pairwise Pareto dominance proofs (checking for false optimality claims).
+      4. Transcript consistency, agent coverage, and round continuity.
+      5. Mandatory mitigation coverage for high & critical risks.
+      6. Grounding quality on high-confidence arguments.
+
+    No LLM inference is invoked — this is a pure algorithmic audit.
+    """
+    return verify_debate(
+        transcript=request.transcript,
+        final_matrix=request.final_matrix,
+        weights=request.weights,
+    )
+
