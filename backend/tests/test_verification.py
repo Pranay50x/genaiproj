@@ -19,35 +19,49 @@ from models.verification_schemas import VerificationSeverity
 
 def _sample_tradeoff(
     decision: str,
-    cost: float,
-    sec: float,
-    scal: float,
+    cost_impact: str,
+    security_impact: str,
+    scalability_impact: str,
     pareto: bool,
     severity: Severity = Severity.MEDIUM,
 ) -> TradeOffEntry:
     return TradeOffEntry(
         decision=decision,
-        cost_impact=f"${cost}",
-        security_impact=f"Score {sec}",
-        scalability_impact=f"Score {scal}",
+        cost_impact=cost_impact,
+        security_impact=security_impact,
+        scalability_impact=scalability_impact,
         risk_severity=severity,
         pareto_dominant=pareto,
-        cost_score=cost,
-        security_score=sec,
-        scalability_score=scal,
     )
 
 
 def test_pareto_dominance_proof_correct() -> None:
     """Test pairwise Pareto dominance proof when claims are mathematically correct."""
-    # Decision A dominates Decision B across all dimensions
-    # A = [80, 80, 80]
-    # B = [50, 50, 50]  (dominated by A)
-    # C = [90, 40, 40]  (trade-off, not dominated by A since cost is higher)
+    # A = [80, 92, 95]
+    # B = [50, 78, 35] (strictly dominated by A across all 3 dimensions)
+    # C = [91, 72, 75] (trade-off: higher cost savings, but lower security/scalability)
     matrix = [
-        _sample_tradeoff("Decision A", cost=80.0, sec=80.0, scal=80.0, pareto=True),
-        _sample_tradeoff("Decision B", cost=50.0, sec=50.0, scal=50.0, pareto=False),
-        _sample_tradeoff("Decision C", cost=90.0, sec=40.0, scal=40.0, pareto=True),
+        _sample_tradeoff(
+            "Decision A",
+            cost_impact="+$30/mo",
+            security_impact="OWASP WAF protection",
+            scalability_impact="10x burst handling",
+            pareto=True,
+        ),
+        _sample_tradeoff(
+            "Decision B",
+            cost_impact="+$500/mo",
+            security_impact="Isolated VPC peering",
+            scalability_impact="Database bottleneck starvation",
+            pareto=False,
+        ),
+        _sample_tradeoff(
+            "Decision C",
+            cost_impact="-$500/mo savings",
+            security_impact="Standard peering",
+            scalability_impact="Standard connection pool",
+            pareto=True,
+        ),
     ]
 
     proofs = compute_pareto_proofs(matrix)
@@ -70,11 +84,23 @@ def test_pareto_dominance_proof_correct() -> None:
 
 def test_pareto_dominance_proof_catches_false_claim() -> None:
     """Test that a decision falsely claimed to be Pareto-optimal is flagged."""
-    # A = [90, 90, 90]
-    # B = [60, 60, 60], but falsely claimed pareto=True
+    # A = [80, 92, 95]
+    # B = [50, 78, 35], but falsely claimed pareto=True
     matrix = [
-        _sample_tradeoff("Decision A", cost=90.0, sec=90.0, scal=90.0, pareto=True),
-        _sample_tradeoff("Decision B", cost=60.0, sec=60.0, scal=60.0, pareto=True),  # False claim
+        _sample_tradeoff(
+            "Decision A",
+            cost_impact="+$30/mo",
+            security_impact="OWASP WAF protection",
+            scalability_impact="10x burst handling",
+            pareto=True,
+        ),
+        _sample_tradeoff(
+            "Decision B",
+            cost_impact="+$500/mo",
+            security_impact="Isolated VPC peering",
+            scalability_impact="Database bottleneck starvation",
+            pareto=True,  # False claim
+        ),
     ]
 
     proofs = compute_pareto_proofs(matrix)
@@ -88,10 +114,20 @@ def test_verify_debate_full_pass() -> None:
     """Test full verification pass with clean transcript and consistent matrix."""
     matrix = [
         _sample_tradeoff(
-            "Use Redis Cluster", cost=70.0, sec=85.0, scal=90.0, pareto=True, severity=Severity.HIGH
+            "Use Redis Cluster",
+            cost_impact="+$30/mo",
+            security_impact="OWASP WAF",
+            scalability_impact="10x burst",
+            pareto=True,
+            severity=Severity.HIGH,
         ),
         _sample_tradeoff(
-            "Direct DB Calls", cost=90.0, sec=60.0, scal=40.0, pareto=True, severity=Severity.LOW
+            "Direct DB Calls",
+            cost_impact="-$500/mo savings",
+            security_impact="Standard peering",
+            scalability_impact="Standard pool",
+            pareto=True,
+            severity=Severity.LOW,
         ),
     ]
     mitigations = [

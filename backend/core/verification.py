@@ -27,7 +27,7 @@ from __future__ import annotations
 import datetime
 import json
 import re
-from typing import Any
+from typing import cast
 
 from models.agent_output import JudgeOutput, TradeOffEntry
 from models.debate_schemas import DebateTranscriptEntry
@@ -40,10 +40,19 @@ from models.verification_schemas import (
 )
 
 
+def _get_optional_score(row: TradeOffEntry, attr: str) -> float | None:
+    """Safely extract optional numeric score attribute if present."""
+    val: object = getattr(row, attr, None)
+    if isinstance(val, (int, float)):
+        return float(val)
+    return None
+
+
 def _parse_cost_score(row: TradeOffEntry) -> float:
     """Extract or estimate cost efficiency score in [0, 100]."""
-    if row.cost_score is not None:
-        return float(row.cost_score)
+    score = _get_optional_score(row, "cost_score")
+    if score is not None:
+        return score
     c_lower = row.cost_impact.lower()
     match = re.search(r"([+-])\$?(\d+(?:\.\d+)?)\s*(?:/mo|per month|/month)?", c_lower)
     if match:
@@ -73,8 +82,9 @@ def _parse_cost_score(row: TradeOffEntry) -> float:
 
 def _parse_security_score(row: TradeOffEntry) -> float:
     """Extract or estimate zero-trust security score in [0, 100]."""
-    if row.security_score is not None:
-        return float(row.security_score)
+    score = _get_optional_score(row, "security_score")
+    if score is not None:
+        return score
     s_lower = row.security_impact.lower()
     if any(k in s_lower for k in ["fails", "critical", "vulnerability", "mitm"]):
         return 28.0
@@ -93,8 +103,9 @@ def _parse_security_score(row: TradeOffEntry) -> float:
 
 def _parse_scalability_score(row: TradeOffEntry) -> float:
     """Extract or estimate scalability score in [0, 100]."""
-    if row.scalability_score is not None:
-        return float(row.scalability_score)
+    score = _get_optional_score(row, "scalability_score")
+    if score is not None:
+        return score
     sc_lower = row.scalability_impact.lower()
     if "10x" in sc_lower or "burst" in sc_lower:
         return 95.0
@@ -392,18 +403,24 @@ def verify_debate(
         weak_claims: list[str] = []
         for entry in transcript:
             try:
-                parsed = json.loads(entry.content)
-                if isinstance(parsed, dict) and isinstance(parsed.get("arguments"), list):
-                    args_list: list[Any] = parsed["arguments"]
-                    for arg in args_list:
-                        if isinstance(arg, dict):
-                            conf = arg.get("confidence")
-                            ev = str(arg.get("evidence", ""))
-                            if conf == "high" and len(ev.strip()) < 30:
-                                weak_claims.append(
-                                    f"{entry.agent_id} R{entry.round_number}: "
-                                    f"high confidence with <30 char evidence"
-                                )
+                parsed_raw: object = json.loads(entry.content)
+                if isinstance(parsed_raw, dict):
+                    parsed_dict = cast(dict[str, object], parsed_raw)
+                    args_val = parsed_dict.get("arguments")
+                    if isinstance(args_val, list):
+                        args_list = cast(list[object], args_val)
+                        for item in args_list:
+                            if isinstance(item, dict):
+                                arg_dict = cast(dict[str, object], item)
+                                conf_val = arg_dict.get("confidence")
+                                ev_val = arg_dict.get("evidence")
+                                conf_str = str(conf_val) if conf_val is not None else ""
+                                ev_str = str(ev_val) if ev_val is not None else ""
+                                if conf_str == "high" and len(ev_str.strip()) < 30:
+                                    weak_claims.append(
+                                        f"{entry.agent_id} R{entry.round_number}: "
+                                        f"high confidence with <30 char evidence"
+                                    )
             except (json.JSONDecodeError, TypeError):
                 continue
 

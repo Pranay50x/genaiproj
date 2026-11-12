@@ -64,10 +64,12 @@ class ParetoProofRow(BaseModel):
     claimed_pareto: bool = Field(..., description="Pareto flag asserted by the Judge")
     actual_pareto: bool = Field(..., description="Formally proven Pareto-optimality")
     dominated_by_indices: list[int] = Field(
-        default_factory=list, description="Indices of candidates strictly dominating this one"
+        default_factory=lambda: list[int](),
+        description="Indices of candidates strictly dominating this one",
     )
     dominates_indices: list[int] = Field(
-        default_factory=list, description="Indices of candidates strictly dominated by this one"
+        default_factory=lambda: list[int](),
+        description="Indices of candidates strictly dominated by this one",
     )
     mismatch: bool = Field(
         ..., description="True if claimed Pareto status contradicts formal mathematical proof"
@@ -80,7 +82,8 @@ class VerificationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     transcript: list[DebateTranscriptEntry] = Field(
-        default_factory=list, description="Debate transcript entries to verify"
+        default_factory=lambda: list[DebateTranscriptEntry](),
+        description="Debate transcript entries to verify",
     )
     final_matrix: JudgeOutput | None = Field(
         default=None, description="Judge's synthesis matrix to audit"
@@ -104,10 +107,10 @@ class VerificationResponse(BaseModel):
     error_count: int = Field(..., ge=0, description="Error checks count")
     info_count: int = Field(..., ge=0, description="Info checks count")
     checks: list[VerificationCheck] = Field(
-        default_factory=list, description="Detailed check items"
+        default_factory=lambda: list[VerificationCheck](), description="Detailed check items"
     )
     pareto_proofs: list[ParetoProofRow] = Field(
-        default_factory=list, description="Mathematical Pareto dominance rows"
+        default_factory=lambda: list[ParetoProofRow](),
+        description="Mathematical Pareto dominance rows",
     )
     timestamp: str = Field(..., description="ISO 8601 audit timestamp")
-

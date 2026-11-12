@@ -684,4 +684,3 @@ async def verify_debate_endpoint(request: VerificationRequest) -> VerificationRe
         final_matrix=request.final_matrix,
         weights=request.weights,
     )
-
