@@ -20,7 +20,7 @@ import {
   Split,
   ListOrdered,
 } from "lucide-react";
-import type { AnalysisScope, DebateMode } from "@/types/debate";
+import type { AnalysisScope, DebateMode, ExecutionGraphMode } from "@/types/debate";
 
 interface ControlBarProps {
   maxRounds: number;
@@ -31,6 +31,8 @@ interface ControlBarProps {
   onScopeChange: (s: AnalysisScope) => void;
   includeJudge: boolean;
   onIncludeJudgeChange: (j: boolean) => void;
+  executionGraphMode: ExecutionGraphMode;
+  onExecutionGraphModeChange: (mode: ExecutionGraphMode) => void;
   isRunning: boolean;
   canStart: boolean;
   onStart: () => void;
@@ -54,6 +56,8 @@ export default function ControlBar({
   onScopeChange,
   includeJudge,
   onIncludeJudgeChange,
+  executionGraphMode,
+  onExecutionGraphModeChange,
   isRunning,
   canStart,
   onStart,
@@ -140,6 +144,33 @@ export default function ControlBar({
               <ListOrdered className="w-3.5 h-3.5" />
               Sequential
             </button>
+          </div>
+        </div>
+
+        {/* Execution Graph */}
+        <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-background/40 p-4">
+          <div className="flex items-center justify-between text-xs font-medium">
+            <span className="text-muted">Execution graph</span>
+            <span className="rounded bg-accent/10 border border-accent/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-accent">
+              {executionGraphMode === "with_dag" ? "WITH DAG" : "WITHOUT DAG"}
+            </span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={1}
+            value={executionGraphMode === "with_dag" ? 1 : 0}
+            disabled={isRunning}
+            onChange={(event) =>
+              onExecutionGraphModeChange(event.target.value === "1" ? "with_dag" : "without_dag")
+            }
+            className="w-full accent-accent cursor-pointer disabled:opacity-50"
+            aria-label="Execution graph mode"
+          />
+          <div className="flex justify-between text-[10px] text-muted font-mono">
+            <span>Without DAG</span>
+            <span>With DAG</span>
           </div>
         </div>
 
