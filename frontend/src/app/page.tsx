@@ -17,8 +17,9 @@ import ExecutionTracker from "@/components/ExecutionTracker";
 import TranscriptFeed from "@/components/TranscriptFeed";
 import TradeOffMatrix from "@/components/TradeOffMatrix";
 import VerificationPanel from "@/components/VerificationPanel";
+import ResultMetrics from "@/components/ResultMetrics";
 import { useDebateStream } from "@/hooks/useDebateStream";
-import type { AnalysisScope, DebateMode, InputFormat } from "@/types/debate";
+import type { AnalysisScope, DebateMode, ExecutionGraphMode, InputFormat } from "@/types/debate";
 
 export default function Home() {
   // Input configuration state
@@ -30,6 +31,8 @@ export default function Home() {
   const [mode, setMode] = useState<DebateMode>("parallel");
   const [scope, setScope] = useState<AnalysisScope>("full");
   const [includeJudge, setIncludeJudge] = useState<boolean>(true);
+  const [executionGraphMode, setExecutionGraphMode] =
+    useState<ExecutionGraphMode>("with_dag");
 
   // SSE debate stream hook
   const { state, startDebate, reset, cancel } = useDebateStream();
@@ -122,6 +125,8 @@ export default function Home() {
               onScopeChange={setScope}
               includeJudge={includeJudge}
               onIncludeJudgeChange={setIncludeJudge}
+              executionGraphMode={executionGraphMode}
+              onExecutionGraphModeChange={setExecutionGraphMode}
               isRunning={isRunning}
               canStart={canStart}
               onStart={handleStart}
@@ -148,15 +153,29 @@ export default function Home() {
               transcript={state.transcript}
               finalMatrix={state.finalMatrix}
             />
+            <ResultMetrics
+              transcript={state.transcript}
+              finalMatrix={state.finalMatrix}
+              executionGraphMode={executionGraphMode}
+              elapsedMs={state.elapsedMs}
+              isCompleted={state.phase === "completed"}
+            />
           </section>
         )}
 
         {/* Live Verification during debate stream before judge */}
         {!state.finalMatrix && state.transcript.length > 0 && (
-          <section className="pt-4">
+          <section className="pt-4 space-y-6">
             <VerificationPanel
               transcript={state.transcript}
               finalMatrix={null}
+            />
+            <ResultMetrics
+              transcript={state.transcript}
+              finalMatrix={null}
+              executionGraphMode={executionGraphMode}
+              elapsedMs={state.elapsedMs}
+              isCompleted={false}
             />
           </section>
         )}

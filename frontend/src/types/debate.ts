@@ -21,6 +21,8 @@ export type AnalysisScope =
 
 export type DebateMode = "parallel" | "sequential";
 
+export type ExecutionGraphMode = "without_dag" | "with_dag";
+
 export type StreamEventType =
   | "debate_started"
   | "round_started"
@@ -162,6 +164,8 @@ export interface DebateUIState {
   phase: "idle" | "running" | "completed" | "error";
   currentRound: number;
   maxRounds: number;
+  startedAt: number | null;
+  elapsedMs: number;
   nodes: AgentNodeState[];
   transcript: DebateTranscriptEntry[];
   finalMatrix: JudgeOutput | null;

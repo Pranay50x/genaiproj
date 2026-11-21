@@ -45,7 +45,7 @@ type Action =
   | { type: "NODE_COMPLETED"; nodeName: string; content?: string; round?: number }
   | { type: "JUDGE_STARTED" }
   | { type: "JUDGE_COMPLETED" }
-  | { type: "COMPLETED"; response: DebateResponse }
+  | { type: "COMPLETED"; response: DebateResponse; elapsedMs: number }
   | { type: "ERROR"; error: string }
   | { type: "ADD_TRANSCRIPT"; entry: DebateTranscriptEntry };
 
@@ -53,6 +53,8 @@ const initialState: DebateUIState = {
   phase: "idle",
   currentRound: 0,
   maxRounds: 3,
+  startedAt: null,
+  elapsedMs: 0,
   nodes: AGENT_NODES.map((n) => ({ ...n })),
   transcript: [],
   finalMatrix: null,
@@ -91,6 +93,8 @@ function debateReducer(state: DebateUIState, action: Action): DebateUIState {
         phase: "running",
         currentRound: 0,
         maxRounds: action.maxRounds,
+        startedAt: Date.now(),
+        elapsedMs: 0,
         transcript: [],
         finalMatrix: null,
         error: null,
@@ -156,6 +160,7 @@ function debateReducer(state: DebateUIState, action: Action): DebateUIState {
         ...state,
         phase: "completed",
         currentRound: response.total_rounds || state.maxRounds,
+        elapsedMs: action.elapsedMs,
         transcript: response.transcript || state.transcript,
         finalMatrix: response.final_matrix || null,
         nodes: state.nodes.map((n) => ({ ...n, status: "completed" as const })),
@@ -200,6 +205,7 @@ export function useDebateStream() {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      const runStartedAt = Date.now();
 
       const request: DebateRequest = {
         description: params.description,
@@ -248,7 +254,11 @@ export function useDebateStream() {
 
           case "debate_completed": {
             const response = event.data as unknown as DebateResponse;
-            dispatch({ type: "COMPLETED", response });
+            dispatch({
+              type: "COMPLETED",
+              response,
+              elapsedMs: Date.now() - runStartedAt,
+            });
             break;
           }
 
