@@ -42,7 +42,7 @@ SUPPORTED_GROQ_MODELS = [
     "llama-3.3-70b-versatile",
     "llama3-70b-8192",
 ]
-DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 FALLBACK_GROQ_MODEL = "openai/gpt-oss-120b"
 
 _SYSTEM_INSTRUCTION = (

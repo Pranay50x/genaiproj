@@ -488,6 +488,100 @@ async def test_gemini_client_recovers_from_syntax_errors_async() -> None:
         assert output.mandatory_mitigations[0].priority == Severity.HIGH
 
 
+@pytest.mark.asyncio
+async def test_gemini_client_backfills_omitted_impact_fields_async() -> None:
+    """Test recovery when Gemini omits cost_impact or scalability_impact in trade_off_matrix."""
+    config = GeminiConfig(api_key="AIzaValidTestKey", mock_mode=False)
+    client = GeminiJudgeClient(config)
+
+    partial_gemini_json = """
+    {
+      "recommended_architecture": "Consolidate microservices behind WAF and ECS autoscaling.",
+      "trade_off_matrix": [
+        {
+          "decision": "Consolidate compute tiers into autoscaled ECS services",
+          "security_impact": "Scoped IAM roles per task",
+          "risk_severity": "low",
+          "pareto_dominant": true,
+          "cost_score": 88.0,
+          "security_score": 85.0,
+          "scalability_score": 90.0
+        },
+        {
+          "decision": "Implement Kubernetes HPA with Redis read-through cache",
+          "security_impact": "Private subnet isolation with TLS",
+          "risk_severity": "medium",
+          "pareto_dominant": false,
+          "security_score": 90.0
+        },
+        {
+          "decision": "Deploy AWS WAF at the API Gateway perimeter",
+          "security_impact": "Blocks OWASP Top 10 and volumetric floods",
+          "risk_severity": "low",
+          "pareto_dominant": true,
+          "cost_score": 82.0,
+          "security_score": 95.0,
+          "scalability_score": 88.0
+        }
+      ],
+      "sacrificed_metrics": ["Baseline spend for WAF and Redis"],
+      "mandatory_mitigations": [
+        {
+          "decision_ref": "Implement Kubernetes HPA with Redis read-through cache",
+          "action": "Configure volatile-lru eviction and cache TTL alerts",
+          "priority": "high",
+          "owner_suggestion": null
+        }
+      ],
+      "consensus_points": ["Zero-trust perimeter required"],
+      "unresolved_tensions": ["HSM hardware cost vs compliance"],
+      "debate_summary": "Debate converged on autoscaled services with perimeter WAF."
+    }
+    """
+
+    with patch("google.generativeai.GenerativeModel") as mock_model_cls:
+        mock_instance = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.text = partial_gemini_json
+        mock_instance.generate_content_async = AsyncMock(return_value=mock_resp)
+        mock_model_cls.return_value = mock_instance
+
+        output = await client.synthesize(
+            prompt="Synthesize",
+            architecture_description="Distributed payments platform",
+        )
+        assert isinstance(output, JudgeOutput)
+        assert "Consolidate microservices" in output.recommended_architecture
+        assert len(output.trade_off_matrix) == 3
+        assert output.trade_off_matrix[0].cost_impact == "Cost score: 88/100"
+        assert output.trade_off_matrix[0].scalability_impact == "Scalability score: 90/100"
+        assert "not explicitly quantified" in output.trade_off_matrix[1].cost_impact
+        assert output.mandatory_mitigations[0].owner_suggestion == ""
+
+
+def test_gemini_response_schema_preserves_required_fields() -> None:
+    """Verify _JUDGE_RESPONSE_SCHEMA retains required constraints in google.generativeai."""
+    from google.generativeai.types import generation_types
+
+    from core.agents.gemini_client import (
+        _JUDGE_RESPONSE_SCHEMA,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    gen_types: Any = generation_types
+    cfg: Any = gen_types.to_generation_config_dict(
+        {
+            "response_schema": _JUDGE_RESPONSE_SCHEMA,
+            "response_mime_type": "application/json",
+        }
+    )
+    proto_schema: Any = cfg["response_schema"]
+    assert "trade_off_matrix" in proto_schema.required
+    matrix_item_schema: Any = proto_schema.properties["trade_off_matrix"].items
+    assert "cost_impact" in matrix_item_schema.required
+    assert "security_impact" in matrix_item_schema.required
+    assert "scalability_impact" in matrix_item_schema.required
+
+
 # ---------------------------------------------------------------------------
 # 5. Judge LangGraph Node Tests
 # ---------------------------------------------------------------------------
