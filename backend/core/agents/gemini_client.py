@@ -40,8 +40,8 @@ FALLBACK_GEMINI_MODEL = "gemini-2.5-pro"
 # ---------------------------------------------------------------------------
 
 
-class TradeOffEntryDict(TypedDict, total=False):
-    """Schema definition for Gemini structured JSON output generation."""
+class TradeOffEntryDict(TypedDict):
+    """Schema definition for a single row in the Judge's trade-off matrix."""
 
     decision: str
     cost_impact: str
@@ -49,13 +49,13 @@ class TradeOffEntryDict(TypedDict, total=False):
     scalability_impact: str
     risk_severity: str
     pareto_dominant: bool
-    cost_score: float
-    security_score: float
-    scalability_score: float
+    cost_score: float | None
+    security_score: float | None
+    scalability_score: float | None
 
 
-class MitigationDict(TypedDict, total=False):
-    """Schema definition for Gemini structured mitigation generation."""
+class MitigationDict(TypedDict):
+    """Schema definition for a mandatory remediation mitigation."""
 
     decision_ref: str
     action: str
@@ -63,8 +63,8 @@ class MitigationDict(TypedDict, total=False):
     owner_suggestion: str
 
 
-class JudgeOutputDict(TypedDict, total=False):
-    """Root schema definition for Gemini structured synthesis generation."""
+class JudgeOutputDict(TypedDict):
+    """Root schema definition for the Judge synthesis output."""
 
     recommended_architecture: str
     trade_off_matrix: list[TradeOffEntryDict]
@@ -75,14 +75,111 @@ class JudgeOutputDict(TypedDict, total=False):
     debate_summary: str
 
 
-def _filter_judge_output_dict(raw: dict[str, Any]) -> dict[str, Any]:
-    """
-    Ensure the parsed dict strictly conforms to JudgeOutput.
-
-    Filters unexpected extra fields that LLMs might hallucinate and
-    normalizes enum string values to ensure strict Pydantic validation passes.
-    """
-    valid_keys = {
+# Explicit OpenAPI schema passed to Gemini's `response_schema`.
+# `google.generativeai` strips `required` arrays when converting Python TypedDicts,
+# which allows the model to omit mandatory fields like `cost_impact` and
+# `scalability_impact`. Passing an explicit schema dict preserves `required`
+# and `enum` constraints in `protos.Schema`.
+_JUDGE_RESPONSE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "recommended_architecture": {
+            "type": "string",
+            "description": "Pareto-optimal architecture synthesis (minimum 20 characters).",
+        },
+        "trade_off_matrix": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "description": "Concrete architectural decision evaluated.",
+                    },
+                    "cost_impact": {
+                        "type": "string",
+                        "description": (
+                            "Quantitative or qualitative cost delta (e.g. '-35% idle spend')."
+                        ),
+                    },
+                    "security_impact": {
+                        "type": "string",
+                        "description": "Concrete impact on security posture and attack surface.",
+                    },
+                    "scalability_impact": {
+                        "type": "string",
+                        "description": "Impact on scalability, availability, and burst handling.",
+                    },
+                    "risk_severity": {
+                        "type": "string",
+                        "enum": ["low", "medium", "high", "critical"],
+                    },
+                    "pareto_dominant": {
+                        "type": "boolean",
+                        "description": (
+                            "True only if decision improves >=1 metric without degrading others."
+                        ),
+                    },
+                    "cost_score": {
+                        "type": "number",
+                        "description": "Normalized cost efficiency score (0-100).",
+                    },
+                    "security_score": {
+                        "type": "number",
+                        "description": "Normalized zero-trust security score (0-100).",
+                    },
+                    "scalability_score": {
+                        "type": "number",
+                        "description": "Normalized scalability and resilience score (0-100).",
+                    },
+                },
+                "required": [
+                    "decision",
+                    "cost_impact",
+                    "security_impact",
+                    "scalability_impact",
+                    "risk_severity",
+                    "pareto_dominant",
+                    "cost_score",
+                    "security_score",
+                    "scalability_score",
+                ],
+            },
+        },
+        "sacrificed_metrics": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "mandatory_mitigations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "decision_ref": {"type": "string"},
+                    "action": {"type": "string"},
+                    "priority": {
+                        "type": "string",
+                        "enum": ["low", "medium", "high", "critical"],
+                    },
+                    "owner_suggestion": {"type": "string"},
+                },
+                "required": ["decision_ref", "action", "priority", "owner_suggestion"],
+            },
+        },
+        "consensus_points": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "unresolved_tensions": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "debate_summary": {
+            "type": "string",
+            "description": "Concise analytical summary of debate convergence.",
+        },
+    },
+    "required": [
         "recommended_architecture",
         "trade_off_matrix",
         "sacrificed_metrics",
@@ -90,56 +187,183 @@ def _filter_judge_output_dict(raw: dict[str, Any]) -> dict[str, Any]:
         "consensus_points",
         "unresolved_tensions",
         "debate_summary",
-    }
-    filtered: dict[str, Any] = {k: v for k, v in raw.items() if k in valid_keys}
+    ],
+}
 
-    # Ensure required trade_off_matrix entries are sanitized
-    raw_matrix = filtered.get("trade_off_matrix")
+_VALID_SEVERITIES = {"low", "medium", "high", "critical"}
+
+
+def _parse_score(val: object) -> float | None:
+    """Parse and clamp a 0-100 score value, returning None if absent or invalid."""
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return max(0.0, min(100.0, float(val)))
+    if isinstance(val, str):
+        try:
+            return max(0.0, min(100.0, float(val.strip())))
+        except ValueError:
+            return None
+    return None
+
+
+def _coerce_bool(val: object, default: bool = False) -> bool:
+    """Coerce an LLM boolean field safely."""
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        lowered = val.strip().lower()
+        if lowered in ("true", "1", "yes"):
+            return True
+        if lowered in ("false", "0", "no"):
+            return False
+    return default
+
+
+def _normalize_severity(val: object, default: str = "medium") -> str:
+    """Normalize a risk severity or priority string to a valid Severity enum value."""
+    if isinstance(val, str):
+        normalized = val.strip().lower()
+        if normalized in _VALID_SEVERITIES:
+            return normalized
+    return default
+
+
+def _sanitize_str_list(val: object) -> list[str]:
+    """Coerce an optional JSON list into a clean list of non-empty strings."""
+    if not isinstance(val, list):
+        return []
+    raw_items: list[object] = list(val)  # pyright: ignore[reportUnknownArgumentType]
+    return [str(item).strip() for item in raw_items if item is not None and str(item).strip()]
+
+
+def _impact_or_fallback(raw_val: object, score: float | None, label: str) -> str:
+    """Return a non-empty impact description, synthesizing from score if omitted."""
+    if raw_val is not None:
+        text = str(raw_val).strip()
+        if text:
+            return text
+    if score is not None:
+        return f"{label} score: {score:.0f}/100"
+    return f"Neutral / {label.lower()} impact not explicitly quantified"
+
+
+def _sanitize_trade_off_entry(entry_dict: dict[object, object]) -> dict[str, object] | None:
+    """Normalize a single trade_off_matrix row and backfill omitted required fields."""
+    raw_decision = entry_dict.get("decision")
+    decision = str(raw_decision).strip() if raw_decision is not None else ""
+    if not decision:
+        return None
+    if len(decision) < 5:
+        decision = f"Architecture decision: {decision}"
+    decision = decision[:500]
+
+    cost_score = _parse_score(entry_dict.get("cost_score"))
+    security_score = _parse_score(entry_dict.get("security_score"))
+    scalability_score = _parse_score(entry_dict.get("scalability_score"))
+
+    return {
+        "decision": decision,
+        "cost_impact": _impact_or_fallback(entry_dict.get("cost_impact"), cost_score, "Cost"),
+        "security_impact": _impact_or_fallback(
+            entry_dict.get("security_impact"), security_score, "Security"
+        ),
+        "scalability_impact": _impact_or_fallback(
+            entry_dict.get("scalability_impact"), scalability_score, "Scalability"
+        ),
+        "risk_severity": _normalize_severity(entry_dict.get("risk_severity")),
+        "pareto_dominant": _coerce_bool(entry_dict.get("pareto_dominant"), default=False),
+        "cost_score": cost_score,
+        "security_score": security_score,
+        "scalability_score": scalability_score,
+    }
+
+
+def _sanitize_mitigation(
+    mit_dict: dict[object, object],
+    fallback_decision_ref: str,
+) -> dict[str, object] | None:
+    """Normalize a single mandatory_mitigations item."""
+    raw_action = mit_dict.get("action")
+    action = str(raw_action).strip() if raw_action is not None else ""
+    if not action:
+        return None
+    if len(action) < 10:
+        action = f"Implement: {action}"
+    action = action[:1000]
+
+    raw_ref = mit_dict.get("decision_ref")
+    decision_ref = str(raw_ref).strip() if raw_ref is not None else ""
+    if not decision_ref:
+        decision_ref = fallback_decision_ref
+
+    raw_owner = mit_dict.get("owner_suggestion")
+    owner = str(raw_owner).strip()[:256] if raw_owner is not None else ""
+
+    return {
+        "decision_ref": decision_ref,
+        "action": action,
+        "priority": _normalize_severity(mit_dict.get("priority")),
+        "owner_suggestion": owner,
+    }
+
+
+def _filter_judge_output_dict(raw: dict[str, Any]) -> dict[str, Any]:
+    """
+    Ensure the parsed dict strictly conforms to JudgeOutput.
+
+    Filters unexpected extra fields that LLMs might hallucinate, normalizes
+    enum string values, and backfills omitted required impact fields so
+    strict Pydantic validation succeeds reliably.
+    """
+    cleaned_entries: list[dict[str, object]] = []
+    raw_matrix = raw.get("trade_off_matrix")
     if isinstance(raw_matrix, list):
-        entry_keys = {
-            "decision",
-            "cost_impact",
-            "security_impact",
-            "scalability_impact",
-            "risk_severity",
-            "pareto_dominant",
-            "cost_score",
-            "security_score",
-            "scalability_score",
-        }
-        cleaned_entries: list[dict[str, object]] = []
         raw_matrix_list: list[object] = list(raw_matrix)  # pyright: ignore[reportUnknownArgumentType]
         for entry in raw_matrix_list:
             if isinstance(entry, dict):
                 entry_dict: dict[object, object] = dict(entry)  # pyright: ignore[reportUnknownArgumentType]
-                c_entry: dict[str, object] = {
-                    str(k): v for k, v in entry_dict.items() if str(k) in entry_keys
-                }
-                sev_val = c_entry.get("risk_severity")
-                if isinstance(sev_val, str):
-                    c_entry["risk_severity"] = sev_val.lower()
-                cleaned_entries.append(c_entry)
-        filtered["trade_off_matrix"] = cleaned_entries
+                sanitized_entry = _sanitize_trade_off_entry(entry_dict)
+                if sanitized_entry is not None:
+                    cleaned_entries.append(sanitized_entry)
 
-    # Ensure mandatory_mitigations entries are sanitized
-    raw_mits = filtered.get("mandatory_mitigations")
+    fallback_ref = (
+        str(cleaned_entries[0]["decision"]) if cleaned_entries else "General Architecture"
+    )
+
+    cleaned_mits: list[dict[str, object]] = []
+    raw_mits = raw.get("mandatory_mitigations")
     if isinstance(raw_mits, list):
-        mit_keys = {"decision_ref", "action", "priority", "owner_suggestion"}
-        cleaned_mits: list[dict[str, object]] = []
         raw_mits_list: list[object] = list(raw_mits)  # pyright: ignore[reportUnknownArgumentType]
         for mit in raw_mits_list:
             if isinstance(mit, dict):
                 mit_dict: dict[object, object] = dict(mit)  # pyright: ignore[reportUnknownArgumentType]
-                c_mit: dict[str, object] = {
-                    str(k): v for k, v in mit_dict.items() if str(k) in mit_keys
-                }
-                prio_val = c_mit.get("priority")
-                if isinstance(prio_val, str):
-                    c_mit["priority"] = prio_val.lower()
-                cleaned_mits.append(c_mit)
-        filtered["mandatory_mitigations"] = cleaned_mits
+                sanitized_mit = _sanitize_mitigation(mit_dict, fallback_ref)
+                if sanitized_mit is not None:
+                    cleaned_mits.append(sanitized_mit)
 
-    return filtered
+    raw_summary = raw.get("debate_summary")
+    debate_summary = str(raw_summary).strip()[:3000] if raw_summary is not None else ""
+
+    raw_arch = raw.get("recommended_architecture")
+    recommended_arch = str(raw_arch).strip() if raw_arch is not None else ""
+    if len(recommended_arch) < 20:
+        if debate_summary and len(debate_summary) >= 20:
+            recommended_arch = debate_summary
+        elif cleaned_entries:
+            decisions_joined = "; ".join(str(e["decision"]) for e in cleaned_entries[:3])
+            recommended_arch = f"Pareto-optimal architecture decisions: {decisions_joined}"
+    recommended_arch = recommended_arch[:5000]
+
+    return {
+        "recommended_architecture": recommended_arch,
+        "trade_off_matrix": cleaned_entries,
+        "sacrificed_metrics": _sanitize_str_list(raw.get("sacrificed_metrics")),
+        "mandatory_mitigations": cleaned_mits,
+        "consensus_points": _sanitize_str_list(raw.get("consensus_points")),
+        "unresolved_tensions": _sanitize_str_list(raw.get("unresolved_tensions")),
+        "debate_summary": debate_summary,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -517,7 +741,7 @@ class GeminiJudgeClient:
             "temperature": self._config.temperature,
             "max_output_tokens": self._config.max_tokens,
             "response_mime_type": "application/json",
-            "response_schema": JudgeOutputDict,
+            "response_schema": _JUDGE_RESPONSE_SCHEMA,
         }
         try:
             return gen_ai.GenerativeModel(

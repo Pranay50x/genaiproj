@@ -7,8 +7,9 @@
 
 "use client";
 
-import { useState } from "react";
-import { AlertCircle, ArrowUpRight, Layers, Terminal } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { AlertCircle, ArrowRight, ArrowUpRight, BarChart3, Layers, Terminal } from "lucide-react";
 
 import Header from "@/components/Header";
 import InputPanel, { EXAMPLE_ARCHITECTURES } from "@/components/InputPanel";
@@ -17,8 +18,8 @@ import ExecutionTracker from "@/components/ExecutionTracker";
 import TranscriptFeed from "@/components/TranscriptFeed";
 import TradeOffMatrix from "@/components/TradeOffMatrix";
 import VerificationPanel from "@/components/VerificationPanel";
-import ResultMetrics from "@/components/ResultMetrics";
 import { useDebateStream } from "@/hooks/useDebateStream";
+import { clearMetricsSnapshot, saveMetricsSnapshot } from "@/lib/metricsStorage";
 import type { AnalysisScope, DebateMode, ExecutionGraphMode, InputFormat } from "@/types/debate";
 
 export default function Home() {
@@ -37,8 +38,35 @@ export default function Home() {
   // SSE debate stream hook
   const { state, startDebate, reset, cancel } = useDebateStream();
 
+  useEffect(() => {
+    if (state.transcript.length === 0 && state.finalMatrix === null) {
+      return;
+    }
+    saveMetricsSnapshot({
+      runId: state.startedAt ? String(state.startedAt) : "latest",
+      transcript: state.transcript,
+      finalMatrix: state.finalMatrix,
+      executionGraphMode,
+      elapsedMs: state.elapsedMs,
+      isCompleted: state.phase === "completed",
+      updatedAt: Date.now(),
+    });
+  }, [
+    executionGraphMode,
+    state.elapsedMs,
+    state.finalMatrix,
+    state.phase,
+    state.startedAt,
+    state.transcript,
+  ]);
+
   const isRunning = state.phase === "running";
   const canStart = description.trim().length > 10 && !isRunning;
+
+  const handleReset = () => {
+    clearMetricsSnapshot();
+    reset();
+  };
 
   const handleStart = () => {
     if (!canStart) return;
@@ -130,7 +158,7 @@ export default function Home() {
               isRunning={isRunning}
               canStart={canStart}
               onStart={handleStart}
-              onReset={reset}
+              onReset={handleReset}
               onCancel={cancel}
             />
           </div>
@@ -153,13 +181,28 @@ export default function Home() {
               transcript={state.transcript}
               finalMatrix={state.finalMatrix}
             />
-            <ResultMetrics
-              transcript={state.transcript}
-              finalMatrix={state.finalMatrix}
-              executionGraphMode={executionGraphMode}
-              elapsedMs={state.elapsedMs}
-              isCompleted={state.phase === "completed"}
-            />
+            <div className="glass-card border border-border-subtle px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0">
+                  <BarChart3 className="size-4 text-accent" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">
+                    Evaluation &amp; Discussion Metrics
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    Inspect schema validity, hallucination rate, run-to-run variance, resource cost, and comparative study on a dedicated view.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/metrics"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-background transition-opacity hover:opacity-90 shrink-0"
+              >
+                View Evaluation Metrics
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
           </section>
         )}
 
@@ -170,13 +213,21 @@ export default function Home() {
               transcript={state.transcript}
               finalMatrix={null}
             />
-            <ResultMetrics
-              transcript={state.transcript}
-              finalMatrix={null}
-              executionGraphMode={executionGraphMode}
-              elapsedMs={state.elapsedMs}
-              isCompleted={false}
-            />
+            <div className="glass-card border border-border-subtle px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <BarChart3 className="size-4 text-accent shrink-0" />
+                <p className="text-xs text-muted">
+                  Live run telemetry is being recorded — open the metrics page to inspect evaluation metrics.
+                </p>
+              </div>
+              <Link
+                href="/metrics"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-surface-hover shrink-0"
+              >
+                View Metrics
+                <ArrowRight className="size-3.5" />
+              </Link>
+            </div>
           </section>
         )}
       </main>

@@ -20,11 +20,13 @@ interface ResultMetricsProps {
   executionGraphMode: ExecutionGraphMode;
   elapsedMs: number;
   isCompleted: boolean;
+  runId?: string;
 }
 
 interface RunHistoryEntry {
   elapsedMs: number;
   timestamp: number;
+  runId?: string;
 }
 
 const HISTORY_KEY = "mace-evaluation-run-history";
@@ -55,20 +57,26 @@ export default function ResultMetrics({
   executionGraphMode,
   elapsedMs,
   isCompleted,
+  runId,
 }: ResultMetricsProps) {
   const [humanReview, setHumanReview] = useState<number | null>(null);
   const [runHistory] = useState<RunHistoryEntry[]>(readRunHistory);
 
   useEffect(() => {
     if (!isCompleted || elapsedMs <= 0) return;
-    const alreadyRecorded = runHistory.some(
-      (entry) => entry.elapsedMs === elapsedMs && Date.now() - entry.timestamp < 5000
+    const alreadyRecorded = runHistory.some((entry) =>
+      runId
+        ? entry.runId === runId
+        : entry.elapsedMs === elapsedMs && Date.now() - entry.timestamp < 5000
     );
     if (alreadyRecorded) return;
 
-    const next = [...runHistory, { elapsedMs, timestamp: Date.now() }].slice(-20);
+    const next = [
+      ...runHistory,
+      { elapsedMs, timestamp: Date.now(), ...(runId ? { runId } : {}) },
+    ].slice(-20);
     window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-  }, [elapsedMs, isCompleted, runHistory]);
+  }, [elapsedMs, isCompleted, runHistory, runId]);
 
   const validEntries = transcript.filter((entry) => entry.is_valid).length;
   const measuredSchemaValidity = percentage(validEntries, transcript.length);
